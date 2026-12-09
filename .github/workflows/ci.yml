@@ -1,0 +1,53 @@
+name: Continuous Integration
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: expense_tracker_test
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_password
+        # Map the container's PostgreSQL port to the port expected by conftest.py.
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U test_user -d expense_tracker_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Initialize the test database
+        env:
+          PGPASSWORD: test_password
+        run: >-
+          psql -h 127.0.0.1 -p 5433 -U test_user
+          -d expense_tracker_test -v ON_ERROR_STOP=1
+          -f tests/schema.sql
+
+      - name: Run tests
+        run: python -m pytest -v
