@@ -1,5 +1,6 @@
 import pytest
 import app as app_module
+import psycopg
 
 
 @pytest.fixture(autouse=True)
@@ -21,3 +22,39 @@ def client():
 
     with app_module.app.test_client() as client:
         yield client
+
+@pytest.fixture
+def test_db(monkeypatch, block_real_database):
+    """Connect tests to the separate test database."""
+
+    def get_test_connection():
+        return psycopg.connect(
+            host="127.0.0.1",
+            port=5433,
+            dbname="expense_tracker_test",
+            user="test_user",
+            password="test_password",
+        )
+
+    monkeypatch.setattr(
+        app_module, "get_db_connection", get_test_connection
+    )
+
+    def clear_test_data():
+        with get_test_connection() as conn:
+            with conn.cursor() as cursor:
+                cursor.execute("SELECT current_database()")
+
+                if cursor.fetchone()[0] != "expense_tracker_test":
+                    raise RuntimeError("Wrong test database.")
+
+                cursor.execute(
+                    "TRUNCATE TABLE income, expense RESTART IDENTITY"
+                )
+
+    clear_test_data()
+
+    try:
+        yield get_test_connection
+    finally:
+        clear_test_data()
