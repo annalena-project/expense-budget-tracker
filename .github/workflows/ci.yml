@@ -79,3 +79,7 @@ jobs:
         run: |
           gcloud auth list
           gcloud auth print-access-token > /dev/null
+
+      # Build the image locally from the repository root and tag it with this commit SHA.
+      - name: Build Docker image
+        run: docker build --tag expense-budget-tracker:${{ github.sha }} .
