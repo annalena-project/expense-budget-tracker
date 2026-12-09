@@ -51,3 +51,31 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -v
+      
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      # Authenticate to Google Cloud using short-lived Workload Identity Federation credentials.
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      # Install the Google Cloud CLI and confirm the authenticated account.
+      - name: Set up Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v3
+
+      - name: Verify Google Cloud authentication
+        run: |
+          gcloud auth list
+          gcloud auth print-access-token > /dev/null
