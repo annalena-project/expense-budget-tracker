@@ -1,0 +1,11 @@
+-- AI-assisted SQL (GitHub Copilot) for SCRUM-38: create monthly budgets.
+CREATE TABLE IF NOT EXISTS monthly_budgets (
+    id SERIAL PRIMARY KEY,
+    year INTEGER NOT NULL,
+    month INTEGER NOT NULL,
+    amount NUMERIC(10, 2) NOT NULL,
+    CONSTRAINT monthly_budgets_month_range CHECK (month BETWEEN 1 AND 12),
+    CONSTRAINT monthly_budgets_year_positive CHECK (year > 0),
+    CONSTRAINT monthly_budgets_amount_positive CHECK (amount > 0),
+    CONSTRAINT monthly_budgets_year_month_unique UNIQUE (year, month)
+);
