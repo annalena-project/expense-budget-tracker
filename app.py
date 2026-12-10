@@ -288,6 +288,111 @@ def create_savings_goal():
     )
 
 
+# AI-assisted code (GitHub Copilot) for SCRUM-49.
+@app.route("/savings-contributions", methods=["POST"])
+def add_savings_contribution():
+    """Validate and save a contribution to an existing savings goal."""
+    selected_year, selected_month, period_error = get_selected_period()
+    if period_error:
+        flash(period_error, "error")
+
+    goal_id_value = request.form.get("goal_id", "").strip()
+    amount_value = request.form.get("amount", "").strip()
+    contribution_date_value = request.form.get("date", "").strip()
+    errors = []
+
+    goal_id = None
+    if not goal_id_value.isdecimal():
+        errors.append("Choose a valid savings goal.")
+    else:
+        try:
+            goal_id = int(goal_id_value)
+        except ValueError:
+            errors.append("Choose a valid savings goal.")
+
+    amount = None
+    try:
+        amount = Decimal(amount_value)
+        if not amount.is_finite():
+            errors.append("Enter a finite contribution amount.")
+        elif amount <= 0:
+            errors.append("Enter a contribution amount greater than zero.")
+        elif amount.as_tuple().exponent < -2:
+            errors.append("Enter a contribution amount with no more than two decimal places.")
+    except InvalidOperation:
+        errors.append("Enter a valid contribution amount.")
+
+    try:
+        contribution_date = datetime.strptime(
+            contribution_date_value,
+            "%Y-%m-%d",
+        ).date()
+    except ValueError:
+        errors.append("Enter a valid contribution date.")
+
+    if errors:
+        for error in errors:
+            flash(error, "error")
+    else:
+        connection = None
+        cursor = None
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor()
+            cursor.execute(
+                "SELECT id FROM savings_goals WHERE id = %s",
+                (goal_id,),
+            )
+            if cursor.fetchone() is None:
+                connection.rollback()
+                flash("Choose an existing savings goal.", "error")
+            else:
+                cursor.execute(
+                    "INSERT INTO savings_contributions (goal_id, amount, date) "
+                    "VALUES (%s, %s, %s)",
+                    (goal_id, amount, contribution_date),
+                )
+                connection.commit()
+                flash(
+                    f"Savings contribution of ${amount:.2f} added successfully.",
+                    "success",
+                )
+        except psycopg.Error:
+            app.logger.exception("Database error while saving a savings contribution.")
+            if connection is not None:
+                try:
+                    connection.rollback()
+                except psycopg.Error:
+                    app.logger.exception(
+                        "Database error while rolling back savings contribution."
+                    )
+            flash("Could not save the savings contribution. Please try again.", "error")
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            except psycopg.Error:
+                app.logger.exception(
+                    "Database error while closing savings contribution cursor."
+                )
+            finally:
+                if connection is not None:
+                    try:
+                        connection.close()
+                    except psycopg.Error:
+                        app.logger.exception(
+                            "Database error while closing savings contribution connection."
+                        )
+
+    return redirect(
+        url_for(
+            "home",
+            budget_year=selected_year,
+            budget_month=selected_month,
+        )
+    )
+
+
 # Show the form on GET requests and process it when it is submitted with POST.
 @app.route("/", methods=["GET", "POST"])
 def home():
