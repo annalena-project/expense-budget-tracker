@@ -21,6 +21,14 @@ expense_categories = [
     "Entertainment",
     "Other",
 ]
+EXPENSE_CATEGORY_COLORS = {
+    "Food": "#1d6848",
+    "Housing": "#57906d",
+    "Transportation": "#579a9b",
+    "Shopping": "#d3a33c",
+    "Entertainment": "#cf6c62",
+    "Other": "#7e8982",
+}
 MONTH_OPTIONS = tuple(
     (month_number, calendar.month_name[month_number])
     for month_number in range(1, 13)
@@ -136,6 +144,69 @@ def load_entries(year=None, month=None, monthly_savings=Decimal("0.00")):
         }
 
     return income_entries, income_load_error, expense_entries, expense_load_error, totals
+
+
+# AI-assisted code (GitHub Copilot) for SCRUM-52.
+def group_expenses_by_category(expense_records, year, month):
+    """Group expense records for a selected month and year by category."""
+    grouped_expenses = {category: [] for category in expense_categories}
+
+    for expense in expense_records:
+        expense_date = expense["date"]
+        if expense_date.year != year or expense_date.month != month:
+            continue
+        grouped_expenses.setdefault(expense["category"], []).append(expense)
+
+    return grouped_expenses
+
+
+# AI-assisted code (GitHub Copilot) for SCRUM-53.
+def calculate_category_totals(expense_records, year, month):
+    """Calculate selected-month spending totals by expense category."""
+    grouped_expenses = group_expenses_by_category(expense_records, year, month)
+    return {
+        category: sum(
+            (Decimal(str(expense["amount"])) for expense in category_expenses),
+            Decimal("0.00"),
+        )
+        for category, category_expenses in grouped_expenses.items()
+    }
+
+
+# AI-assisted code (GitHub Copilot) for SCRUM-54.
+def build_expense_category_chart(expense_records, year, month):
+    """Prepare selected-period category totals for the pie chart."""
+    category_totals = calculate_category_totals(expense_records, year, month)
+    total_spending = sum(category_totals.values(), Decimal("0.00"))
+    categories = [
+        {
+            "name": category,
+            "amount": amount,
+            "color": EXPENSE_CATEGORY_COLORS.get(category, "#7e8982"),
+        }
+        for category, amount in category_totals.items()
+    ]
+
+    if total_spending <= 0:
+        return {"has_expenses": False, "categories": [], "gradient": ""}
+
+    slices = []
+    cumulative_amount = Decimal("0.00")
+    for category in categories:
+        if category["amount"] <= 0:
+            continue
+        start_percent = cumulative_amount * 100 / total_spending
+        cumulative_amount += category["amount"]
+        end_percent = cumulative_amount * 100 / total_spending
+        slices.append(
+            f'{category["color"]} {start_percent:.4f}% {end_percent:.4f}%'
+        )
+
+    return {
+        "has_expenses": True,
+        "categories": categories,
+        "gradient": f"conic-gradient({', '.join(slices)})",
+    }
 
 
 # AI-assisted code (GitHub Copilot) for SCRUM-50.
@@ -531,6 +602,13 @@ def home():
         selected_month,
         monthly_savings,
     )
+    expense_category_chart = None
+    if not expense_load_error:
+        expense_category_chart = build_expense_category_chart(
+            expense_entries,
+            selected_year,
+            selected_month,
+        )
     savings_goals, savings_goals_error = load_savings_goals()
     if savings_goals_error:
         flash(savings_goals_error, "error")
@@ -543,6 +621,7 @@ def home():
         income_entries=income_entries,
         income_load_error=income_load_error,
         expense_load_error=expense_load_error,
+        expense_category_chart=expense_category_chart,
         totals=totals,
         monthly_savings=monthly_savings,
         expense_errors=[],
@@ -643,6 +722,13 @@ def add_expense():
         selected_month,
         monthly_savings,
     )
+    expense_category_chart = None
+    if not expense_load_error:
+        expense_category_chart = build_expense_category_chart(
+            expense_entries,
+            selected_year,
+            selected_month,
+        )
     savings_goals, savings_goals_error = load_savings_goals()
     if savings_goals_error:
         flash(savings_goals_error, "error")
@@ -659,6 +745,7 @@ def add_expense():
         expense_form_values=form_values,
         expense_entries=expense_entries,
         expense_load_error=expense_load_error,
+        expense_category_chart=expense_category_chart,
         totals=totals,
         monthly_savings=monthly_savings,
         expense_categories=expense_categories,
@@ -823,6 +910,13 @@ def edit_entry(entry_type, entry_id):
         selected_month,
         monthly_savings,
     )
+    expense_category_chart = None
+    if not expense_load_error:
+        expense_category_chart = build_expense_category_chart(
+            expense_entries,
+            selected_year,
+            selected_month,
+        )
     savings_goals, savings_goals_error = load_savings_goals()
     if savings_goals_error:
         flash(savings_goals_error, "error")
@@ -839,6 +933,7 @@ def edit_entry(entry_type, entry_id):
         expense_form_values={"amount": "", "description": "", "date": "", "category": ""},
         expense_entries=expense_entries,
         expense_load_error=expense_load_error,
+        expense_category_chart=expense_category_chart,
         totals=totals,
         monthly_savings=monthly_savings,
         expense_categories=expense_categories,
