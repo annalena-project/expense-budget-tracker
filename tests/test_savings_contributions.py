@@ -30,12 +30,25 @@ def _contribution_data(goal_id, amount="12.50", contribution_date="2025-03-15"):
     }
 
 
+# AI-assisted summary assertions (GitHub Copilot) for SCRUM-67.
 def test_valid_contribution_is_recorded_and_preserves_selected_period(
     client,
     test_db,
 ):
     """Store a valid contribution and keep the selected month and year."""
     goal_id = _create_goal(test_db)
+    with test_db() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO income (amount, description, date) "
+                "VALUES (%s, %s, %s)",
+                (Decimal("100.00"), "March income", "2025-03-05"),
+            )
+            cursor.execute(
+                "INSERT INTO expense (amount, description, date, category) "
+                "VALUES (%s, %s, %s, %s)",
+                (Decimal("20.00"), "March expense", "2025-03-08", "Food"),
+            )
 
     response = client.post(
         "/savings-contributions?budget_year=2025&budget_month=3",
@@ -43,9 +56,17 @@ def test_valid_contribution_is_recorded_and_preserves_selected_period(
         follow_redirects=True,
     )
     html = response.get_data(as_text=True)
+    summary = html.split('<section class="summary-grid"', 1)[1].split(
+        "</section>",
+        1,
+    )[0]
 
     assert response.status_code == 200
     assert b"Savings contribution of $125.50 added successfully." in response.data
+    assert "Monthly Budget" in summary and "$100.00" in summary
+    assert "Expenses" in summary and "$20.00" in summary
+    assert "Balance" in summary and "$-45.50" in summary
+    assert "Monthly Savings" in summary and "$125.50" in summary
     assert re.search(r'<option\s+value="3"\s+selected\s*>', html)
     assert 'name="budget_year"' in html
     assert 'value="2025"' in html
