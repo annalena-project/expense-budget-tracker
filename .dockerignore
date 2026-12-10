@@ -17,3 +17,5 @@ venv/
 !db.py
 !templates/
 !templates/**
+# Exclude temporary Google Cloud authentication files
+gha-creds-*.json
