@@ -1,3 +1,4 @@
+import calendar
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
@@ -20,10 +21,14 @@ expense_categories = [
     "Entertainment",
     "Other",
 ]
+MONTH_OPTIONS = tuple(
+    (month_number, calendar.month_name[month_number])
+    for month_number in range(1, 13)
+)
 
 
-def load_entries():
-    """Load income and expense records for the page tables."""
+def load_entries(year=None, month=None):
+    """Load records and calculate totals for an optional selected month."""
     income_entries = []
     expense_entries = []
     income_load_error = None
@@ -98,12 +103,27 @@ def load_entries():
 
     totals = None
     if not income_load_error and not expense_load_error:
+        if year is not None and month is not None:
+            income_for_month = [
+                entry
+                for entry in income_entries
+                if entry["date"].year == year and entry["date"].month == month
+            ]
+            expenses_for_month = [
+                entry
+                for entry in expense_entries
+                if entry["date"].year == year and entry["date"].month == month
+            ]
+        else:
+            income_for_month = income_entries
+            expenses_for_month = expense_entries
+
         total_income = sum(
-            (Decimal(str(entry["amount"])) for entry in income_entries),
+            (Decimal(str(entry["amount"])) for entry in income_for_month),
             Decimal("0.00"),
         )
         total_expenses = sum(
-            (Decimal(str(entry["amount"])) for entry in expense_entries),
+            (Decimal(str(entry["amount"])) for entry in expenses_for_month),
             Decimal("0.00"),
         )
         balance = total_income - total_expenses
@@ -116,10 +136,46 @@ def load_entries():
     return income_entries, income_load_error, expense_entries, expense_load_error, totals
 
 
+# AI-assisted code (GitHub Copilot) for SCRUM-94.
+def get_selected_period():
+    """Validate the selected month and year, defaulting to the current period."""
+    current_date = datetime.now()
+    default_period = (current_date.year, current_date.month)
+    year_value = request.args.get("budget_year")
+    month_value = request.args.get("budget_month")
+
+    if year_value is None and month_value is None:
+        return default_period[0], default_period[1], None
+    if year_value is None or month_value is None:
+        return default_period[0], default_period[1], "Choose both a month and year."
+    if not year_value.isdecimal():
+        return default_period[0], default_period[1], "Year must be a whole number from 2000 to 2100."
+    if not month_value.isdecimal():
+        return default_period[0], default_period[1], "Month must be a whole number from 1 to 12."
+
+    try:
+        year = int(year_value)
+        month = int(month_value)
+    except ValueError:
+        return default_period[0], default_period[1], "Enter a valid month and year."
+
+    if not 2000 <= year <= 2100:
+        return default_period[0], default_period[1], "Year must be between 2000 and 2100."
+    if not 1 <= month <= 12:
+        return default_period[0], default_period[1], "Month must be between 1 and 12."
+
+    return year, month, None
+
+
 # Show the form on GET requests and process it when it is submitted with POST.
 @app.route("/", methods=["GET", "POST"])
 def home():
     """Display PostgreSQL records and process income form submissions."""
+    # AI-assisted code (GitHub Copilot) for SCRUM-94.
+    selected_year, selected_month, period_error = get_selected_period()
+    if period_error:
+        flash(period_error, "error")
+
     errors = []
     confirmation = None
     form_values = {"amount": "", "description": "", "date": ""}
@@ -179,7 +235,10 @@ def home():
                         except psycopg.Error:
                             app.logger.exception("Database error while closing income connection.")
 
-    income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries()
+    income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries(
+        selected_year,
+        selected_month,
+    )
 
     return render_template(
         "index.html",
@@ -195,12 +254,20 @@ def home():
         expense_form_values={"amount": "", "description": "", "date": "", "category": ""},
         expense_entries=expense_entries,
         expense_categories=expense_categories,
+        month_options=MONTH_OPTIONS,
+        selected_year=selected_year,
+        selected_month=selected_month,
     )
 
 
 @app.route("/add-expense", methods=["POST"])
 def add_expense():
     """Validate an expense form submission and save it temporarily."""
+    # AI-assisted code (GitHub Copilot) for SCRUM-94.
+    selected_year, selected_month, period_error = get_selected_period()
+    if period_error:
+        flash(period_error, "error")
+
     errors = []
     confirmation = None
     form_values = {
@@ -267,7 +334,10 @@ def add_expense():
                     except psycopg.Error:
                         app.logger.exception("Database error while closing expense connection.")
 
-    income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries()
+    income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries(
+        selected_year,
+        selected_month,
+    )
 
     return render_template(
         "index.html",
@@ -283,12 +353,20 @@ def add_expense():
         expense_load_error=expense_load_error,
         totals=totals,
         expense_categories=expense_categories,
+        month_options=MONTH_OPTIONS,
+        selected_year=selected_year,
+        selected_month=selected_month,
     )
 
 
 @app.route("/edit/<entry_type>/<int:entry_id>", methods=["GET", "POST"])
 def edit_entry(entry_type, entry_id):
     """Load an income or expense record and save valid edits."""
+    # AI-assisted code (GitHub Copilot) for SCRUM-94.
+    selected_year, selected_month, period_error = get_selected_period()
+    if period_error:
+        flash(period_error, "error")
+
     if entry_type == "income":
         select_sql = "SELECT id, amount, description, date FROM income WHERE id = %s"
         update_sql = (
@@ -423,7 +501,10 @@ def edit_entry(entry_type, entry_id):
                 except psycopg.Error:
                     app.logger.exception("Database error while closing edit connection.")
 
-    income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries()
+    income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries(
+        selected_year,
+        selected_month,
+    )
 
     return render_template(
         "index.html",
@@ -446,12 +527,20 @@ def edit_entry(entry_type, entry_id):
         edit_load_error=load_error,
         edit_confirmation=confirmation,
         edit_form_values=form_values,
+        month_options=MONTH_OPTIONS,
+        selected_year=selected_year,
+        selected_month=selected_month,
     )
 
 
 @app.route("/delete/<entry_type>/<int:entry_id>", methods=["POST"])
 def delete_entry(entry_type, entry_id):
     """Delete one income or expense record from PostgreSQL."""
+    # AI-assisted code (GitHub Copilot) for SCRUM-94.
+    selected_year, selected_month, period_error = get_selected_period()
+    if period_error:
+        flash(period_error, "error")
+
     if entry_type == "income":
         delete_sql = "DELETE FROM income WHERE id = %s"
     elif entry_type == "expense":
@@ -491,4 +580,10 @@ def delete_entry(entry_type, entry_id):
                 except psycopg.Error:
                     app.logger.exception("Database error while closing delete connection.")
 
-    return redirect(url_for("home"))
+    return redirect(
+        url_for(
+            "home",
+            budget_year=selected_year,
+            budget_month=selected_month,
+        )
+    )
