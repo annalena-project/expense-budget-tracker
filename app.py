@@ -152,6 +152,19 @@ def group_expenses_by_category(expense_records, year, month):
     return grouped_expenses
 
 
+# AI-assisted code (GitHub Copilot) for SCRUM-53.
+def calculate_category_totals(expense_records, year, month):
+    """Calculate selected-month spending totals by expense category."""
+    grouped_expenses = group_expenses_by_category(expense_records, year, month)
+    return {
+        category: sum(
+            (Decimal(str(expense["amount"])) for expense in category_expenses),
+            Decimal("0.00"),
+        )
+        for category, category_expenses in grouped_expenses.items()
+    }
+
+
 # AI-assisted code (GitHub Copilot) for SCRUM-50.
 def load_monthly_savings(year, month):
     """Load contribution totals for a selected month and year."""
