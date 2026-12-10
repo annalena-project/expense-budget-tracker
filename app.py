@@ -1,3 +1,4 @@
+import calendar
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
@@ -164,49 +165,55 @@ def save_monthly_budget():
     amount_value = request.form.get("amount", "").strip()
 
     if not year_value.isdecimal():
-        flash("Enter a whole-number year.")
+        flash("Enter a whole-number year.", "error")
         return redirect(url_for("home"))
 
     try:
         year = int(year_value)
     except ValueError:
-        flash("Enter a whole-number year.")
+        flash("Enter a whole-number year.", "error")
         return redirect(url_for("home"))
     if year < 2000 or year > 2100:
-        flash("Year must be between 2000 and 2100.")
+        flash("Year must be between 2000 and 2100.", "error")
         return redirect(url_for("home"))
 
     if not month_value.isdecimal():
-        flash("Enter a whole-number month.")
+        flash("Enter a whole-number month.", "error")
         return redirect(url_for("home"))
 
     try:
         month = int(month_value)
     except ValueError:
-        flash("Enter a whole-number month.")
+        flash("Enter a whole-number month.", "error")
         return redirect(url_for("home"))
     if month < 1 or month > 12:
-        flash("Month must be between 1 and 12.")
+        flash("Month must be between 1 and 12.", "error")
         return redirect(url_for("home"))
+
+    budget_return_url = url_for(
+        "home",
+        budget_year=year,
+        budget_month=month,
+    )
 
     try:
         amount = Decimal(amount_value)
     except InvalidOperation:
-        flash("Enter a valid budget amount.")
-        return redirect(url_for("home"))
+        flash("Enter a valid budget amount.", "error")
+        return redirect(budget_return_url)
 
     if not amount.is_finite():
-        flash("Budget amount must be finite.")
-        return redirect(url_for("home"))
+        flash("Budget amount must be finite.", "error")
+        return redirect(budget_return_url)
     if amount <= 0:
-        flash("Budget amount must be greater than zero.")
-        return redirect(url_for("home"))
+        flash("Budget amount must be greater than zero.", "error")
+        return redirect(budget_return_url)
     if amount.as_tuple().exponent < -2:
-        flash("Budget amount must have no more than two decimal places.")
-        return redirect(url_for("home"))
+        flash("Budget amount must have no more than two decimal places.", "error")
+        return redirect(budget_return_url)
     if amount > Decimal("99999999.99"):
-        flash("Budget amount must not exceed 99999999.99.")
-        return redirect(url_for("home"))
+        flash("Budget amount must not exceed 99999999.99.", "error")
+        return redirect(budget_return_url)
 
     connection = None
     cursor = None
@@ -219,7 +226,7 @@ def save_monthly_budget():
             (year, month, amount),
         )
         connection.commit()
-        flash("Monthly budget saved successfully.")
+        flash("Monthly budget saved successfully.", "success")
     except psycopg.errors.UniqueViolation as error:
         if connection is not None:
             try:
@@ -230,10 +237,10 @@ def save_monthly_budget():
         if getattr(error.diag, "constraint_name", None) == (
             "monthly_budgets_year_month_unique"
         ):
-            flash("A budget already exists for this month.")
+            flash("A budget already exists for this month.", "error")
         else:
             app.logger.exception("Database error while saving monthly budget.")
-            flash("Could not save monthly budget. Please try again.")
+            flash("Could not save monthly budget. Please try again.", "error")
     except psycopg.Error:
         app.logger.exception("Database error while saving monthly budget.")
         if connection is not None:
@@ -241,7 +248,7 @@ def save_monthly_budget():
                 connection.rollback()
             except psycopg.Error:
                 app.logger.exception("Database error while rolling back budget insert.")
-        flash("Could not save monthly budget. Please try again.")
+        flash("Could not save monthly budget. Please try again.", "error")
     finally:
         try:
             if cursor is not None:
@@ -255,13 +262,61 @@ def save_monthly_budget():
                 except psycopg.Error:
                     app.logger.exception("Database error while closing budget connection.")
 
-    return redirect(url_for("home"))
+    return redirect(budget_return_url)
 
 
 # Show the form on GET requests and process it when it is submitted with POST.
 @app.route("/", methods=["GET", "POST"])
 def home():
     """Display PostgreSQL records and process income form submissions."""
+    # AI-assisted code (GitHub Copilot) for SCRUM-36.
+    current_date = datetime.now()
+    month_options = [
+        (month_number, calendar.month_name[month_number])
+        for month_number in range(1, 13)
+    ]
+    selected_budget_year = current_date.year
+    selected_budget_month = current_date.month
+    monthly_budget_display = None
+
+    budget_year_value = request.args.get("budget_year")
+    budget_month_value = request.args.get("budget_month")
+    if budget_year_value is not None or budget_month_value is not None:
+        if (
+            budget_year_value is None
+            or not budget_year_value.isdecimal()
+            or budget_month_value is None
+            or not budget_month_value.isdecimal()
+        ):
+            flash("Choose a valid month and year to view a budget.", "error")
+        else:
+            try:
+                budget_year = int(budget_year_value)
+                budget_month = int(budget_month_value)
+            except ValueError:
+                flash("Choose a valid month and year to view a budget.", "error")
+            else:
+                if not 2000 <= budget_year <= 2100 or not 1 <= budget_month <= 12:
+                    flash("Choose a valid month and year to view a budget.", "error")
+                else:
+                    selected_budget_year = budget_year
+                    selected_budget_month = budget_month
+                    try:
+                        monthly_budget = get_monthly_budget(
+                            budget_year,
+                            budget_month,
+                        )
+                    except psycopg.Error:
+                        flash("Could not load the budget. Please try again.", "error")
+                    else:
+                        if monthly_budget is None:
+                            flash(
+                                "No budget has been set for this month.",
+                                "info",
+                            )
+                        else:
+                            monthly_budget_display = f"${monthly_budget:,.2f}"
+
     errors = []
     confirmation = None
     form_values = {"amount": "", "description": "", "date": ""}
@@ -337,6 +392,10 @@ def home():
         expense_form_values={"amount": "", "description": "", "date": "", "category": ""},
         expense_entries=expense_entries,
         expense_categories=expense_categories,
+        month_options=month_options,
+        selected_budget_year=selected_budget_year,
+        selected_budget_month=selected_budget_month,
+        monthly_budget_display=monthly_budget_display,
     )
 
 
@@ -410,6 +469,11 @@ def add_expense():
                         app.logger.exception("Database error while closing expense connection.")
 
     income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries()
+    current_date = datetime.now()
+    month_options = [
+        (month_number, calendar.month_name[month_number])
+        for month_number in range(1, 13)
+    ]
 
     return render_template(
         "index.html",
@@ -425,6 +489,10 @@ def add_expense():
         expense_load_error=expense_load_error,
         totals=totals,
         expense_categories=expense_categories,
+        month_options=month_options,
+        selected_budget_year=current_date.year,
+        selected_budget_month=current_date.month,
+        monthly_budget_display=None,
     )
 
 
@@ -566,6 +634,11 @@ def edit_entry(entry_type, entry_id):
                     app.logger.exception("Database error while closing edit connection.")
 
     income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries()
+    current_date = datetime.now()
+    month_options = [
+        (month_number, calendar.month_name[month_number])
+        for month_number in range(1, 13)
+    ]
 
     return render_template(
         "index.html",
@@ -588,6 +661,10 @@ def edit_entry(entry_type, entry_id):
         edit_load_error=load_error,
         edit_confirmation=confirmation,
         edit_form_values=form_values,
+        month_options=month_options,
+        selected_budget_year=current_date.year,
+        selected_budget_month=current_date.month,
+        monthly_budget_display=None,
     )
 
 

@@ -361,6 +361,24 @@
             color: #245c39;
         }
 
+        .notice-info {
+            border: 1px solid #c9dce8;
+            background: #f0f7fb;
+            color: #31566b;
+        }
+
+        .budget-lookup {
+            margin-top: 20px;
+            padding-top: 18px;
+            border-top: 1px solid var(--line);
+        }
+
+        .budget-lookup h3 {
+            margin: 0 0 14px;
+            color: #29362e;
+            font-size: 0.98rem;
+        }
+
         .edit-panel {
             margin-bottom: 26px;
         }
@@ -648,10 +666,16 @@
             <p class="notice notice-error" role="alert">{{ edit_load_error }}</p>
         {% endif %}
 
-        {% with messages = get_flashed_messages() %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                {% for message in messages %}
-                    <p class="notice notice-success" role="status">{{ message }}</p>
+                {% for category, message in messages %}
+                    {% if category == "error" %}
+                        <p class="notice notice-error" role="alert">{{ message }}</p>
+                    {% elif category == "info" %}
+                        <p class="notice notice-info" role="status">{{ message }}</p>
+                    {% else %}
+                        <p class="notice notice-success" role="status">{{ message }}</p>
+                    {% endif %}
                 {% endfor %}
             {% endif %}
         {% endwith %}
@@ -882,6 +906,112 @@
                             <button class="primary-button" type="submit">Add Expense</button>
                         </div>
                     </form>
+                </div>
+            </article>
+        </section>
+
+        <!-- AI-assisted code (GitHub Copilot) for SCRUM-36. -->
+        <section class="form-grid" aria-label="Monthly budget">
+            <article class="panel">
+                <h2 class="panel-heading">Monthly Budget</h2>
+                <div class="panel-body">
+                    <form method="post" action="{{ url_for('save_monthly_budget') }}">
+                        <div class="entry-fields">
+                            <div class="field">
+                                <label for="budget-month">Month</label>
+                                <select id="budget-month" name="month" required>
+                                    {% for month_number, month_name in month_options %}
+                                        <option
+                                            value="{{ month_number }}"
+                                            {% if selected_budget_month == month_number %}selected{% endif %}
+                                        >
+                                            {{ month_name }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="budget-year">Year</label>
+                                <input
+                                    id="budget-year"
+                                    name="year"
+                                    type="number"
+                                    min="2000"
+                                    max="2100"
+                                    step="1"
+                                    value="{{ selected_budget_year }}"
+                                    required
+                                >
+                            </div>
+
+                            <div class="field field-wide">
+                                <label for="budget-amount">Amount</label>
+                                <input
+                                    id="budget-amount"
+                                    name="amount"
+                                    type="number"
+                                    min="0.01"
+                                    max="99999999.99"
+                                    step="0.01"
+                                    placeholder="0.00"
+                                    required
+                                >
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button class="primary-button" type="submit">Save Budget</button>
+                        </div>
+                    </form>
+
+                    <div class="budget-lookup">
+                        <h3>View a saved budget</h3>
+                        <form method="get" action="{{ url_for('home') }}">
+                            <div class="entry-fields">
+                                <div class="field">
+                                    <label for="view-budget-month">Month</label>
+                                    <select
+                                        id="view-budget-month"
+                                        name="budget_month"
+                                        required
+                                    >
+                                        {% for month_number, month_name in month_options %}
+                                            <option
+                                                value="{{ month_number }}"
+                                                {% if selected_budget_month == month_number %}selected{% endif %}
+                                            >
+                                                {{ month_name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="field">
+                                    <label for="view-budget-year">Year</label>
+                                    <input
+                                        id="view-budget-year"
+                                        name="budget_year"
+                                        type="number"
+                                        min="2000"
+                                        max="2100"
+                                        step="1"
+                                        value="{{ selected_budget_year }}"
+                                        required
+                                    >
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button class="primary-button" type="submit">View Budget</button>
+                            </div>
+                        </form>
+
+                        {% if monthly_budget_display %}
+                            <p class="notice notice-success" role="status">
+                                Budget for {{ month_options[selected_budget_month - 1][1] }}
+                                {{ selected_budget_year }}: {{ monthly_budget_display }}
+                            </p>
+                        {% endif %}
+                    </div>
                 </div>
             </article>
         </section>
