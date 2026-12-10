@@ -97,3 +97,11 @@ jobs:
       # Push the commit-tagged image to Artifact Registry.
       - name: Push Docker image to Artifact Registry
         run: docker push "$GAR_IMAGE_PATH:${{ github.sha }}"
+
+      # Deploy the pushed commit image to the existing Cloud Run service.
+      - name: Deploy to Cloud Run
+        run: >-
+          gcloud run services update expense-budget-tracker-git
+          --image "$GAR_IMAGE_PATH:${{ github.sha }}"
+          --region us-central1
+          --project project-2c011070-c725-45a2-bb7
