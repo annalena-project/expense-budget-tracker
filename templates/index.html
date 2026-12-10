@@ -698,7 +698,14 @@
         <section class="panel edit-panel" aria-labelledby="savings-goal-heading">
             <h2 class="panel-heading" id="savings-goal-heading">Create Savings Goal</h2>
             <div class="panel-body">
-                <form method="post" action="/savings-goals">
+                <form
+                    method="post"
+                    action="{{ url_for(
+                        'create_savings_goal',
+                        budget_year=selected_year,
+                        budget_month=selected_month
+                    ) }}"
+                >
                     <div class="entry-fields">
                         <div class="field">
                             <label for="goal-name">Goal Name</label>

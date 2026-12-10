@@ -165,6 +165,80 @@ def get_selected_period():
     return year, month, None
 
 
+@app.route("/savings-goals", methods=["POST"])
+def create_savings_goal():
+    """Validate and save a savings goal."""
+    selected_year, selected_month, period_error = get_selected_period()
+    if period_error:
+        flash(period_error, "error")
+
+    goal_name = request.form.get("goal_name", "").strip()
+    amount_value = request.form.get("target_amount", "").strip()
+    target_date_value = request.form.get("target_date", "").strip()
+    errors = []
+
+    if not goal_name:
+        errors.append("Enter a goal name.")
+
+    amount = None
+    try:
+        amount = Decimal(amount_value)
+        if not amount.is_finite() or amount <= 0:
+            errors.append("Enter a target amount greater than zero.")
+    except InvalidOperation:
+        errors.append("Enter a valid target amount.")
+
+    try:
+        target_date = datetime.strptime(target_date_value, "%Y-%m-%d").date()
+    except ValueError:
+        errors.append("Enter a valid target date.")
+
+    if errors:
+        for error in errors:
+            flash(error, "error")
+    else:
+        connection = None
+        cursor = None
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor()
+            cursor.execute(
+                "INSERT INTO savings_goals (name, target_amount, target_date) "
+                "VALUES (%s, %s, %s)",
+                (goal_name, amount, target_date),
+            )
+            connection.commit()
+            flash("Savings goal created successfully.", "success")
+        except psycopg.Error:
+            app.logger.exception("Database error while saving a savings goal.")
+            if connection is not None:
+                try:
+                    connection.rollback()
+                except psycopg.Error:
+                    app.logger.exception("Database error while rolling back savings goal.")
+            flash("Could not save the savings goal. Please try again.", "error")
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            except psycopg.Error:
+                app.logger.exception("Database error while closing savings goal cursor.")
+            finally:
+                if connection is not None:
+                    try:
+                        connection.close()
+                    except psycopg.Error:
+                        app.logger.exception("Database error while closing savings goal connection.")
+
+    return redirect(
+        url_for(
+            "home",
+            budget_year=selected_year,
+            budget_month=selected_month,
+        )
+    )
+
+
 # Show the form on GET requests and process it when it is submitted with POST.
 @app.route("/", methods=["GET", "POST"])
 def home():
