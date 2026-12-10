@@ -415,6 +415,25 @@
             font-size: 0.91rem;
         }
 
+        .goal-progress {
+            min-width: 110px;
+        }
+
+        .progress-track {
+            height: 8px;
+            margin-top: 6px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #e7ece8;
+        }
+
+        .progress-fill {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--green);
+        }
+
         tbody tr:last-child td {
             border-bottom: 0;
         }
@@ -677,6 +696,7 @@
                         <p class="summary-value">{{ totals.balance }}</p>
                     </div>
                 </article>
+                <!-- AI-assisted code (GitHub Copilot) for SCRUM-50. -->
                 <article class="summary-card savings-total">
                     <span class="summary-icon" aria-hidden="true">
                         <svg class="savings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -688,8 +708,8 @@
                         </svg>
                     </span>
                     <div>
-                        <p class="summary-label">Savings</p>
-                        <p class="savings-status">Coming Soon</p>
+                        <p class="summary-label">Monthly Savings</p>
+                        <p class="savings-status">{{ "${:,.2f}".format(monthly_savings) }}</p>
                     </div>
                 </article>
             </section>
@@ -766,12 +786,31 @@
                             </thead>
                             <tbody>
                                 {% for goal in savings_goals %}
+                                    {% set progress_width = [goal.progress, 100] | min %}
                                     <tr>
                                         <td>{{ goal.name }}</td>
                                         <td>{{ "${:,.2f}".format(goal.target_amount) }}</td>
                                         <td>{{ goal.target_date }}</td>
                                         <td>{{ "${:,.2f}".format(goal.saved_amount) }}</td>
-                                        <td>{{ goal.progress }}%</td>
+                                        <td>
+                                            <div class="goal-progress">
+                                                <span>{{ goal.progress }}%</span>
+                                                <div
+                                                    class="progress-track"
+                                                    role="progressbar"
+                                                    aria-label="{{ goal.name }} progress"
+                                                    aria-valuemin="0"
+                                                    aria-valuemax="100"
+                                                    aria-valuenow="{{ progress_width }}"
+                                                    aria-valuetext="{{ goal.progress }}%"
+                                                >
+                                                    <span
+                                                        class="progress-fill"
+                                                        style="width: {{ progress_width }}%"
+                                                    ></span>
+                                                </div>
+                                            </div>
+                                        </td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
@@ -780,6 +819,59 @@
                 {% else %}
                     <p class="empty-state">No savings goals have been created yet.</p>
                 {% endif %}
+            </div>
+        </section>
+
+        <!-- AI-assisted code (GitHub Copilot) for SCRUM-48. -->
+        <section class="panel edit-panel" aria-labelledby="savings-contribution-heading">
+            <h2 class="panel-heading" id="savings-contribution-heading">Add Savings Contribution</h2>
+            <div class="panel-body">
+                <form
+                    method="post"
+                    action="/savings-contributions?budget_year={{ selected_year }}&amp;budget_month={{ selected_month }}"
+                >
+                    <div class="entry-fields">
+                        <div class="field">
+                            <label for="contribution-goal">Savings Goal</label>
+                            <select id="contribution-goal" name="goal_id" required>
+                                {% for goal in savings_goals %}
+                                    <option value="{{ goal.id }}">{{ goal.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="contribution-amount">Contribution Amount</label>
+                            <input
+                                id="contribution-amount"
+                                name="amount"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                placeholder="0.00"
+                                required
+                            >
+                        </div>
+
+                        <div class="field field-wide">
+                            <label for="contribution-date">Contribution Date</label>
+                            <input
+                                id="contribution-date"
+                                name="date"
+                                type="date"
+                                required
+                            >
+                        </div>
+                    </div>
+                    {% if not savings_goals %}
+                        <p class="empty-state">Create a savings goal before adding a contribution.</p>
+                    {% endif %}
+                    <div class="form-actions">
+                        <button class="primary-button" type="submit" {% if not savings_goals %}disabled{% endif %}>
+                            Add Contribution
+                        </button>
+                    </div>
+                </form>
             </div>
         </section>
 

@@ -27,7 +27,7 @@ MONTH_OPTIONS = tuple(
 )
 
 
-def load_entries(year=None, month=None):
+def load_entries(year=None, month=None, monthly_savings=Decimal("0.00")):
     """Load records and calculate totals for an optional selected month."""
     income_entries = []
     expense_entries = []
@@ -115,7 +115,11 @@ def load_entries(year=None, month=None):
         ]
 
     totals = None
-    if not income_load_error and not expense_load_error:
+    if (
+        not income_load_error
+        and not expense_load_error
+        and monthly_savings is not None
+    ):
         total_income = sum(
             (Decimal(str(entry["amount"])) for entry in income_entries),
             Decimal("0.00"),
@@ -124,7 +128,7 @@ def load_entries(year=None, month=None):
             (Decimal(str(entry["amount"])) for entry in expense_entries),
             Decimal("0.00"),
         )
-        balance = total_income - total_expenses
+        balance = total_income - total_expenses - Decimal(str(monthly_savings))
         totals = {
             "income": f"${total_income:,.2f}",
             "expenses": f"${total_expenses:,.2f}",
@@ -134,9 +138,56 @@ def load_entries(year=None, month=None):
     return income_entries, income_load_error, expense_entries, expense_load_error, totals
 
 
-# AI-assisted code (GitHub Copilot) for SCRUM-47.
+# AI-assisted code (GitHub Copilot) for SCRUM-50.
+def load_monthly_savings(year, month):
+    """Load contribution totals for a selected month and year."""
+    connection = None
+    cursor = None
+    month_start = datetime(year, month, 1).date()
+    next_month = datetime(
+        year + (month // 12),
+        (month % 12) + 1,
+        1,
+    ).date()
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT COALESCE(SUM(amount), 0) FROM savings_contributions "
+            "WHERE date >= %s AND date < %s",
+            (month_start, next_month),
+        )
+        return Decimal(str(cursor.fetchone()[0])), None
+    except psycopg.Error:
+        app.logger.exception("Database error while loading monthly savings contributions.")
+        if connection is not None:
+            try:
+                connection.rollback()
+            except psycopg.Error:
+                app.logger.exception(
+                    "Database error while rolling back monthly savings query."
+                )
+        return None, "Could not load savings contributions. Please try again."
+    finally:
+        try:
+            if cursor is not None:
+                cursor.close()
+        except psycopg.Error:
+            app.logger.exception("Database error while closing monthly savings cursor.")
+        finally:
+            if connection is not None:
+                try:
+                    connection.close()
+                except psycopg.Error:
+                    app.logger.exception(
+                        "Database error while closing monthly savings connection."
+                    )
+
+
+# AI-assisted code (GitHub Copilot) for SCRUM-47 and SCRUM-50.
 def load_savings_goals():
-    """Load saved savings goals with their initial progress values."""
+    """Load savings goals with progress calculated from their contributions."""
     savings_goals = []
     connection = None
     cursor = None
@@ -145,20 +196,27 @@ def load_savings_goals():
         connection = get_db_connection()
         cursor = connection.cursor()
         cursor.execute(
-            "SELECT id, name, target_amount, target_date "
-            "FROM savings_goals ORDER BY id DESC"
+            "SELECT goals.id, goals.name, goals.target_amount, goals.target_date, "
+            "COALESCE(SUM(contributions.amount), 0) "
+            "FROM savings_goals AS goals "
+            "LEFT JOIN savings_contributions AS contributions "
+            "ON contributions.goal_id = goals.id "
+            "GROUP BY goals.id, goals.name, goals.target_amount, goals.target_date "
+            "ORDER BY goals.id DESC"
         )
-        savings_goals = [
-            {
-                "id": row[0],
-                "name": row[1],
-                "target_amount": Decimal(str(row[2])),
-                "target_date": row[3],
-                "saved_amount": Decimal("0.00"),
-                "progress": 0,
-            }
-            for row in cursor.fetchall()
-        ]
+        for row in cursor.fetchall():
+            target_amount = Decimal(str(row[2]))
+            saved_amount = Decimal(str(row[4]))
+            savings_goals.append(
+                {
+                    "id": row[0],
+                    "name": row[1],
+                    "target_amount": target_amount,
+                    "target_date": row[3],
+                    "saved_amount": saved_amount,
+                    "progress": int(saved_amount / target_amount * 100),
+                }
+            )
     except psycopg.Error:
         app.logger.exception("Database error while loading savings goals.")
         if connection is not None:
@@ -288,6 +346,111 @@ def create_savings_goal():
     )
 
 
+# AI-assisted code (GitHub Copilot) for SCRUM-49.
+@app.route("/savings-contributions", methods=["POST"])
+def add_savings_contribution():
+    """Validate and save a contribution to an existing savings goal."""
+    selected_year, selected_month, period_error = get_selected_period()
+    if period_error:
+        flash(period_error, "error")
+
+    goal_id_value = request.form.get("goal_id", "").strip()
+    amount_value = request.form.get("amount", "").strip()
+    contribution_date_value = request.form.get("date", "").strip()
+    errors = []
+
+    goal_id = None
+    if not goal_id_value.isdecimal():
+        errors.append("Choose a valid savings goal.")
+    else:
+        try:
+            goal_id = int(goal_id_value)
+        except ValueError:
+            errors.append("Choose a valid savings goal.")
+
+    amount = None
+    try:
+        amount = Decimal(amount_value)
+        if not amount.is_finite():
+            errors.append("Enter a finite contribution amount.")
+        elif amount <= 0:
+            errors.append("Enter a contribution amount greater than zero.")
+        elif amount.as_tuple().exponent < -2:
+            errors.append("Enter a contribution amount with no more than two decimal places.")
+    except InvalidOperation:
+        errors.append("Enter a valid contribution amount.")
+
+    try:
+        contribution_date = datetime.strptime(
+            contribution_date_value,
+            "%Y-%m-%d",
+        ).date()
+    except ValueError:
+        errors.append("Enter a valid contribution date.")
+
+    if errors:
+        for error in errors:
+            flash(error, "error")
+    else:
+        connection = None
+        cursor = None
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor()
+            cursor.execute(
+                "SELECT id FROM savings_goals WHERE id = %s",
+                (goal_id,),
+            )
+            if cursor.fetchone() is None:
+                connection.rollback()
+                flash("Choose an existing savings goal.", "error")
+            else:
+                cursor.execute(
+                    "INSERT INTO savings_contributions (goal_id, amount, date) "
+                    "VALUES (%s, %s, %s)",
+                    (goal_id, amount, contribution_date),
+                )
+                connection.commit()
+                flash(
+                    f"Savings contribution of ${amount:.2f} added successfully.",
+                    "success",
+                )
+        except psycopg.Error:
+            app.logger.exception("Database error while saving a savings contribution.")
+            if connection is not None:
+                try:
+                    connection.rollback()
+                except psycopg.Error:
+                    app.logger.exception(
+                        "Database error while rolling back savings contribution."
+                    )
+            flash("Could not save the savings contribution. Please try again.", "error")
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            except psycopg.Error:
+                app.logger.exception(
+                    "Database error while closing savings contribution cursor."
+                )
+            finally:
+                if connection is not None:
+                    try:
+                        connection.close()
+                    except psycopg.Error:
+                        app.logger.exception(
+                            "Database error while closing savings contribution connection."
+                        )
+
+    return redirect(
+        url_for(
+            "home",
+            budget_year=selected_year,
+            budget_month=selected_month,
+        )
+    )
+
+
 # Show the form on GET requests and process it when it is submitted with POST.
 @app.route("/", methods=["GET", "POST"])
 def home():
@@ -356,9 +519,17 @@ def home():
                         except psycopg.Error:
                             app.logger.exception("Database error while closing income connection.")
 
+    monthly_savings, monthly_savings_error = load_monthly_savings(
+        selected_year,
+        selected_month,
+    )
+    if monthly_savings_error:
+        flash(monthly_savings_error, "error")
+
     income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries(
         selected_year,
         selected_month,
+        monthly_savings,
     )
     savings_goals, savings_goals_error = load_savings_goals()
     if savings_goals_error:
@@ -373,6 +544,7 @@ def home():
         income_load_error=income_load_error,
         expense_load_error=expense_load_error,
         totals=totals,
+        monthly_savings=monthly_savings,
         expense_errors=[],
         expense_confirmation=None,
         expense_form_values={"amount": "", "description": "", "date": "", "category": ""},
@@ -459,9 +631,17 @@ def add_expense():
                     except psycopg.Error:
                         app.logger.exception("Database error while closing expense connection.")
 
+    monthly_savings, monthly_savings_error = load_monthly_savings(
+        selected_year,
+        selected_month,
+    )
+    if monthly_savings_error:
+        flash(monthly_savings_error, "error")
+
     income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries(
         selected_year,
         selected_month,
+        monthly_savings,
     )
     savings_goals, savings_goals_error = load_savings_goals()
     if savings_goals_error:
@@ -480,6 +660,7 @@ def add_expense():
         expense_entries=expense_entries,
         expense_load_error=expense_load_error,
         totals=totals,
+        monthly_savings=monthly_savings,
         expense_categories=expense_categories,
         month_options=MONTH_OPTIONS,
         selected_year=selected_year,
@@ -630,9 +811,17 @@ def edit_entry(entry_type, entry_id):
                 except psycopg.Error:
                     app.logger.exception("Database error while closing edit connection.")
 
+    monthly_savings, monthly_savings_error = load_monthly_savings(
+        selected_year,
+        selected_month,
+    )
+    if monthly_savings_error:
+        flash(monthly_savings_error, "error")
+
     income_entries, income_load_error, expense_entries, expense_load_error, totals = load_entries(
         selected_year,
         selected_month,
+        monthly_savings,
     )
     savings_goals, savings_goals_error = load_savings_goals()
     if savings_goals_error:
@@ -651,6 +840,7 @@ def edit_entry(entry_type, entry_id):
         expense_entries=expense_entries,
         expense_load_error=expense_load_error,
         totals=totals,
+        monthly_savings=monthly_savings,
         expense_categories=expense_categories,
         edit_entry=entry,
         edit_type=entry_type,
