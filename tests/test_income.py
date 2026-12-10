@@ -41,12 +41,20 @@ def test_display_saved_income(client, test_db):
                 "VALUES (%s, %s, %s)",
                 (Decimal("82.75"), "Freelance work", "2026-02-10"),
             )
+            # AI-assisted change (GitHub Copilot) for SCRUM-40.
+            cursor.execute(
+                "INSERT INTO income (amount, description, date) "
+                "VALUES (%s, %s, %s)",
+                (Decimal("16.40"), "March bonus", "2026-03-10"),
+            )
 
-    response = client.get("/")
+    response = client.get("/?budget_year=2026&budget_month=2")
 
     assert response.status_code == 200
     assert b"Freelance work" in response.data
     assert b"82.75" in response.data
+    assert b"March bonus" not in response.data
+    assert b"16.40" not in response.data
 
 
 def test_edit_income(client, test_db):
