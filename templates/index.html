@@ -367,16 +367,8 @@
             color: #31566b;
         }
 
-        .budget-lookup {
-            margin-top: 20px;
-            padding-top: 18px;
-            border-top: 1px solid var(--line);
-        }
-
-        .budget-lookup h3 {
-            margin: 0 0 14px;
-            color: #29362e;
-            font-size: 0.98rem;
+        .period-filter {
+            margin-bottom: 26px;
         }
 
         .edit-panel {
@@ -621,12 +613,53 @@
             <p>Track your income and expenses, and keep your budget on track.</p>
         </section>
 
+        <!-- AI-assisted code (GitHub Copilot) for SCRUM-94. -->
+        <section class="panel period-filter" aria-label="Select month and year">
+            <h2 class="panel-heading">Monthly Overview</h2>
+            <div class="panel-body">
+                <form method="get" action="{{ url_for('home') }}">
+                    <div class="entry-fields">
+                        <div class="field">
+                            <label for="summary-month">Month</label>
+                            <select id="summary-month" name="budget_month" required>
+                                {% for month_number, month_name in month_options %}
+                                    <option
+                                        value="{{ month_number }}"
+                                        {% if selected_month == month_number %}selected{% endif %}
+                                    >
+                                        {{ month_name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="summary-year">Year</label>
+                            <input
+                                id="summary-year"
+                                name="budget_year"
+                                type="number"
+                                min="2000"
+                                max="2100"
+                                step="1"
+                                value="{{ selected_year }}"
+                                required
+                            >
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button class="primary-button" type="submit">Show Month</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
         {% if totals %}
             <section class="summary-grid" aria-label="Budget summary">
                 <article class="summary-card income-total">
                     <span class="summary-icon" aria-hidden="true">↗</span>
                     <div>
-                        <p class="summary-label">Income</p>
+                        <p class="summary-label">Monthly Budget</p>
                         <p class="summary-value">{{ totals.income }}</p>
                     </div>
                 </article>
@@ -703,7 +736,13 @@
                     <form
                         class="edit-form"
                         method="post"
-                        action="{{ url_for('edit_entry', entry_type=edit_type, entry_id=edit_entry_id) }}"
+                        action="{{ url_for(
+                            'edit_entry',
+                            entry_type=edit_type,
+                            entry_id=edit_entry_id,
+                            budget_year=selected_year,
+                            budget_month=selected_month
+                        ) }}"
                     >
                         <div class="entry-fields">
                             <div class="field">
@@ -781,7 +820,10 @@
                         <p class="notice notice-success" role="status">{{ confirmation }}</p>
                     {% endif %}
 
-                    <form method="post" action="{{ url_for('home') }}">
+                    <form
+                        method="post"
+                        action="{{ url_for('home', budget_year=selected_year, budget_month=selected_month) }}"
+                    >
                         <div class="entry-fields">
                             <div class="field">
                                 <label for="description">Description</label>
@@ -842,7 +884,10 @@
                         <p class="notice notice-success" role="status">{{ expense_confirmation }}</p>
                     {% endif %}
 
-                    <form method="post" action="{{ url_for('add_expense') }}">
+                    <form
+                        method="post"
+                        action="{{ url_for('add_expense', budget_year=selected_year, budget_month=selected_month) }}"
+                    >
                         <div class="entry-fields">
                             <div class="field">
                                 <label for="expense-description">Description</label>
@@ -910,112 +955,6 @@
             </article>
         </section>
 
-        <!-- AI-assisted code (GitHub Copilot) for SCRUM-36. -->
-        <section class="form-grid" aria-label="Monthly budget">
-            <article class="panel">
-                <h2 class="panel-heading">Monthly Budget</h2>
-                <div class="panel-body">
-                    <form method="post" action="{{ url_for('save_monthly_budget') }}">
-                        <div class="entry-fields">
-                            <div class="field">
-                                <label for="budget-month">Month</label>
-                                <select id="budget-month" name="month" required>
-                                    {% for month_number, month_name in month_options %}
-                                        <option
-                                            value="{{ month_number }}"
-                                            {% if selected_budget_month == month_number %}selected{% endif %}
-                                        >
-                                            {{ month_name }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-
-                            <div class="field">
-                                <label for="budget-year">Year</label>
-                                <input
-                                    id="budget-year"
-                                    name="year"
-                                    type="number"
-                                    min="2000"
-                                    max="2100"
-                                    step="1"
-                                    value="{{ selected_budget_year }}"
-                                    required
-                                >
-                            </div>
-
-                            <div class="field field-wide">
-                                <label for="budget-amount">Amount</label>
-                                <input
-                                    id="budget-amount"
-                                    name="amount"
-                                    type="number"
-                                    min="0.01"
-                                    max="99999999.99"
-                                    step="0.01"
-                                    placeholder="0.00"
-                                    required
-                                >
-                            </div>
-                        </div>
-                        <div class="form-actions">
-                            <button class="primary-button" type="submit">Save Budget</button>
-                        </div>
-                    </form>
-
-                    <div class="budget-lookup">
-                        <h3>View a saved budget</h3>
-                        <form method="get" action="{{ url_for('home') }}">
-                            <div class="entry-fields">
-                                <div class="field">
-                                    <label for="view-budget-month">Month</label>
-                                    <select
-                                        id="view-budget-month"
-                                        name="budget_month"
-                                        required
-                                    >
-                                        {% for month_number, month_name in month_options %}
-                                            <option
-                                                value="{{ month_number }}"
-                                                {% if selected_budget_month == month_number %}selected{% endif %}
-                                            >
-                                                {{ month_name }}
-                                            </option>
-                                        {% endfor %}
-                                    </select>
-                                </div>
-
-                                <div class="field">
-                                    <label for="view-budget-year">Year</label>
-                                    <input
-                                        id="view-budget-year"
-                                        name="budget_year"
-                                        type="number"
-                                        min="2000"
-                                        max="2100"
-                                        step="1"
-                                        value="{{ selected_budget_year }}"
-                                        required
-                                    >
-                                </div>
-                            </div>
-                            <div class="form-actions">
-                                <button class="primary-button" type="submit">View Budget</button>
-                            </div>
-                        </form>
-
-                        {% if monthly_budget_display %}
-                            <p class="notice notice-success" role="status">
-                                Budget for {{ month_options[selected_budget_month - 1][1] }}
-                                {{ selected_budget_year }}: {{ monthly_budget_display }}
-                            </p>
-                        {% endif %}
-                    </div>
-                </div>
-            </article>
-        </section>
-
         <section class="records-grid" aria-label="Saved income and expenses">
             <article class="panel records-panel" id="incomes">
                 <h2 class="panel-heading">Incomes</h2>
@@ -1044,12 +983,24 @@
                                                 <div class="action-controls">
                                                     <a
                                                         class="edit-link"
-                                                        href="{{ url_for('edit_entry', entry_type='income', entry_id=entry.id) }}"
+                                                        href="{{ url_for(
+                                                            'edit_entry',
+                                                            entry_type='income',
+                                                            entry_id=entry.id,
+                                                            budget_year=selected_year,
+                                                            budget_month=selected_month
+                                                        ) }}"
                                                     >Edit</a>
                                                     <form
                                                         class="delete-form"
                                                         method="post"
-                                                        action="{{ url_for('delete_entry', entry_type='income', entry_id=entry.id) }}"
+                                                        action="{{ url_for(
+                                                            'delete_entry',
+                                                            entry_type='income',
+                                                            entry_id=entry.id,
+                                                            budget_year=selected_year,
+                                                            budget_month=selected_month
+                                                        ) }}"
                                                         onsubmit="return confirm('Are you sure you want to delete this income entry?');"
                                                     >
                                                         <button class="delete-button" type="submit">Delete</button>
@@ -1096,12 +1047,24 @@
                                                 <div class="action-controls">
                                                     <a
                                                         class="edit-link"
-                                                        href="{{ url_for('edit_entry', entry_type='expense', entry_id=entry.id) }}"
+                                                        href="{{ url_for(
+                                                            'edit_entry',
+                                                            entry_type='expense',
+                                                            entry_id=entry.id,
+                                                            budget_year=selected_year,
+                                                            budget_month=selected_month
+                                                        ) }}"
                                                     >Edit</a>
                                                     <form
                                                         class="delete-form"
                                                         method="post"
-                                                        action="{{ url_for('delete_entry', entry_type='expense', entry_id=entry.id) }}"
+                                                        action="{{ url_for(
+                                                            'delete_entry',
+                                                            entry_type='expense',
+                                                            entry_id=entry.id,
+                                                            budget_year=selected_year,
+                                                            budget_month=selected_month
+                                                        ) }}"
                                                         onsubmit="return confirm('Are you sure you want to delete this expense entry?');"
                                                     >
                                                         <button class="delete-button" type="submit">Delete</button>
