@@ -136,12 +136,18 @@ def load_entries(year=None, month=None, monthly_savings=Decimal("0.00")):
             (Decimal(str(entry["amount"])) for entry in expense_entries),
             Decimal("0.00"),
         )
+        # AI-assisted code (GitHub Copilot) for SCRUM-61.
+        income_expense_difference = total_income - total_expenses
         balance = total_income - total_expenses - Decimal(str(monthly_savings))
         totals = {
             "income": f"${total_income:,.2f}",
             "expenses": f"${total_expenses:,.2f}",
             "balance": f"${balance:,.2f}",
         }
+        if year is not None and month is not None:
+            totals["income_expense_difference"] = (
+                f"${income_expense_difference:,.2f}"
+            )
 
     return income_entries, income_load_error, expense_entries, expense_load_error, totals
 
