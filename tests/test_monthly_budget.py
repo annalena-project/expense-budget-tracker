@@ -84,6 +84,43 @@ def test_summary_uses_only_selected_month_and_year(client, test_db):
     _assert_selected_period(response, SELECTED_YEAR, SELECTED_MONTH)
 
 
+def test_summary_subtracts_selected_month_savings(client, test_db):
+    """Subtract selected-month contributions from the monthly balance."""
+    _insert_income(test_db, Decimal("100.00"), "March income", "2025-03-05")
+    _insert_expense(test_db, Decimal("20.00"), "March expense", "2025-03-08")
+    with test_db() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO savings_goals (name, target_amount, target_date) "
+                "VALUES (%s, %s, %s) RETURNING id",
+                ("Trip fund", Decimal("500.00"), "2026-08-15"),
+            )
+            goal_id = cursor.fetchone()[0]
+            cursor.executemany(
+                "INSERT INTO savings_contributions (goal_id, amount, date) "
+                "VALUES (%s, %s, %s)",
+                [
+                    (goal_id, Decimal("25.00"), "2025-03-10"),
+                    (goal_id, Decimal("5.25"), "2025-03-20"),
+                    (goal_id, Decimal("300.00"), "2025-04-02"),
+                    (goal_id, Decimal("400.00"), "2026-03-02"),
+                ],
+            )
+
+    response = client.get(
+        "/",
+        query_string={
+            "budget_year": str(SELECTED_YEAR),
+            "budget_month": str(SELECTED_MONTH),
+        },
+    )
+
+    summary = _summary_html(response)
+    assert "Monthly Savings" in summary
+    assert "$30.25" in summary
+    assert "$49.75" in summary
+
+
 def test_empty_selected_month_displays_zero(client, test_db):
     """Display zero totals when the selected month has no records."""
     response = client.get(

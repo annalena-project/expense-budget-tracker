@@ -48,9 +48,10 @@ def test_db(monkeypatch, block_real_database):
                 if cursor.fetchone()[0] != "expense_tracker_test":
                     raise RuntimeError("Wrong test database.")
 
-                # AI-assisted change (GitHub Copilot) for SCRUM-47.
+                # AI-assisted change (GitHub Copilot) for SCRUM-50.
                 cursor.execute(
-                    "TRUNCATE TABLE income, expense, savings_goals RESTART IDENTITY"
+                    "TRUNCATE TABLE income, expense, savings_contributions, "
+                    "savings_goals RESTART IDENTITY"
                 )
 
     clear_test_data()

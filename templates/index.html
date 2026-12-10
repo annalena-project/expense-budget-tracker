@@ -415,6 +415,25 @@
             font-size: 0.91rem;
         }
 
+        .goal-progress {
+            min-width: 110px;
+        }
+
+        .progress-track {
+            height: 8px;
+            margin-top: 6px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: #e7ece8;
+        }
+
+        .progress-fill {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background: var(--green);
+        }
+
         tbody tr:last-child td {
             border-bottom: 0;
         }
@@ -677,6 +696,7 @@
                         <p class="summary-value">{{ totals.balance }}</p>
                     </div>
                 </article>
+                <!-- AI-assisted code (GitHub Copilot) for SCRUM-50. -->
                 <article class="summary-card savings-total">
                     <span class="summary-icon" aria-hidden="true">
                         <svg class="savings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -688,8 +708,8 @@
                         </svg>
                     </span>
                     <div>
-                        <p class="summary-label">Savings</p>
-                        <p class="savings-status">Coming Soon</p>
+                        <p class="summary-label">Monthly Savings</p>
+                        <p class="savings-status">{{ "${:,.2f}".format(monthly_savings) }}</p>
                     </div>
                 </article>
             </section>
@@ -766,12 +786,31 @@
                             </thead>
                             <tbody>
                                 {% for goal in savings_goals %}
+                                    {% set progress_width = [goal.progress, 100] | min %}
                                     <tr>
                                         <td>{{ goal.name }}</td>
                                         <td>{{ "${:,.2f}".format(goal.target_amount) }}</td>
                                         <td>{{ goal.target_date }}</td>
                                         <td>{{ "${:,.2f}".format(goal.saved_amount) }}</td>
-                                        <td>{{ goal.progress }}%</td>
+                                        <td>
+                                            <div class="goal-progress">
+                                                <span>{{ goal.progress }}%</span>
+                                                <div
+                                                    class="progress-track"
+                                                    role="progressbar"
+                                                    aria-label="{{ goal.name }} progress"
+                                                    aria-valuemin="0"
+                                                    aria-valuemax="100"
+                                                    aria-valuenow="{{ progress_width }}"
+                                                    aria-valuetext="{{ goal.progress }}%"
+                                                >
+                                                    <span
+                                                        class="progress-fill"
+                                                        style="width: {{ progress_width }}%"
+                                                    ></span>
+                                                </div>
+                                            </div>
+                                        </td>
                                     </tr>
                                 {% endfor %}
                             </tbody>

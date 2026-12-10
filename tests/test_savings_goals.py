@@ -60,6 +60,34 @@ def test_display_saved_savings_goal(client, test_db):
     assert b"0%" in response.data
 
 
+def test_savings_goal_progress_sums_contributions(client, test_db):
+    """Display the total contributions and progress for each savings goal."""
+    with test_db() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO savings_goals (name, target_amount, target_date) "
+                "VALUES (%s, %s, %s) RETURNING id",
+                ("Camera fund", Decimal("200.00"), "2027-08-15"),
+            )
+            goal_id = cursor.fetchone()[0]
+            cursor.executemany(
+                "INSERT INTO savings_contributions (goal_id, amount, date) "
+                "VALUES (%s, %s, %s)",
+                [
+                    (goal_id, Decimal("25.00"), "2026-03-10"),
+                    (goal_id, Decimal("75.00"), "2026-04-10"),
+                ],
+            )
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert b"$100.00" in response.data
+    assert b"50%" in response.data
+    assert b'role="progressbar"' in response.data
+    assert b'aria-valuenow="50"' in response.data
+
+
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [
