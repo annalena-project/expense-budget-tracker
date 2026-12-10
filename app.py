@@ -134,6 +134,55 @@ def load_entries(year=None, month=None):
     return income_entries, income_load_error, expense_entries, expense_load_error, totals
 
 
+# AI-assisted code (GitHub Copilot) for SCRUM-47.
+def load_savings_goals():
+    """Load saved savings goals with their initial progress values."""
+    savings_goals = []
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT id, name, target_amount, target_date "
+            "FROM savings_goals ORDER BY id DESC"
+        )
+        savings_goals = [
+            {
+                "id": row[0],
+                "name": row[1],
+                "target_amount": Decimal(str(row[2])),
+                "target_date": row[3],
+                "saved_amount": Decimal("0.00"),
+                "progress": 0,
+            }
+            for row in cursor.fetchall()
+        ]
+    except psycopg.Error:
+        app.logger.exception("Database error while loading savings goals.")
+        if connection is not None:
+            try:
+                connection.rollback()
+            except psycopg.Error:
+                app.logger.exception("Database error while rolling back savings goals query.")
+        return [], "Could not load savings goals. Please try again."
+    finally:
+        try:
+            if cursor is not None:
+                cursor.close()
+        except psycopg.Error:
+            app.logger.exception("Database error while closing savings goals cursor.")
+        finally:
+            if connection is not None:
+                try:
+                    connection.close()
+                except psycopg.Error:
+                    app.logger.exception("Database error while closing savings goals connection.")
+
+    return savings_goals, None
+
+
 # AI-assisted code (GitHub Copilot) for SCRUM-94.
 def get_selected_period():
     """Validate the selected month and year, defaulting to the current period."""
@@ -163,6 +212,80 @@ def get_selected_period():
         return default_period[0], default_period[1], "Month must be between 1 and 12."
 
     return year, month, None
+
+
+@app.route("/savings-goals", methods=["POST"])
+def create_savings_goal():
+    """Validate and save a savings goal."""
+    selected_year, selected_month, period_error = get_selected_period()
+    if period_error:
+        flash(period_error, "error")
+
+    goal_name = request.form.get("goal_name", "").strip()
+    amount_value = request.form.get("target_amount", "").strip()
+    target_date_value = request.form.get("target_date", "").strip()
+    errors = []
+
+    if not goal_name:
+        errors.append("Enter a goal name.")
+
+    amount = None
+    try:
+        amount = Decimal(amount_value)
+        if not amount.is_finite() or amount <= 0:
+            errors.append("Enter a target amount greater than zero.")
+    except InvalidOperation:
+        errors.append("Enter a valid target amount.")
+
+    try:
+        target_date = datetime.strptime(target_date_value, "%Y-%m-%d").date()
+    except ValueError:
+        errors.append("Enter a valid target date.")
+
+    if errors:
+        for error in errors:
+            flash(error, "error")
+    else:
+        connection = None
+        cursor = None
+        try:
+            connection = get_db_connection()
+            cursor = connection.cursor()
+            cursor.execute(
+                "INSERT INTO savings_goals (name, target_amount, target_date) "
+                "VALUES (%s, %s, %s)",
+                (goal_name, amount, target_date),
+            )
+            connection.commit()
+            flash("Savings goal created successfully.", "success")
+        except psycopg.Error:
+            app.logger.exception("Database error while saving a savings goal.")
+            if connection is not None:
+                try:
+                    connection.rollback()
+                except psycopg.Error:
+                    app.logger.exception("Database error while rolling back savings goal.")
+            flash("Could not save the savings goal. Please try again.", "error")
+        finally:
+            try:
+                if cursor is not None:
+                    cursor.close()
+            except psycopg.Error:
+                app.logger.exception("Database error while closing savings goal cursor.")
+            finally:
+                if connection is not None:
+                    try:
+                        connection.close()
+                    except psycopg.Error:
+                        app.logger.exception("Database error while closing savings goal connection.")
+
+    return redirect(
+        url_for(
+            "home",
+            budget_year=selected_year,
+            budget_month=selected_month,
+        )
+    )
 
 
 # Show the form on GET requests and process it when it is submitted with POST.
@@ -237,6 +360,9 @@ def home():
         selected_year,
         selected_month,
     )
+    savings_goals, savings_goals_error = load_savings_goals()
+    if savings_goals_error:
+        flash(savings_goals_error, "error")
 
     return render_template(
         "index.html",
@@ -255,6 +381,7 @@ def home():
         month_options=MONTH_OPTIONS,
         selected_year=selected_year,
         selected_month=selected_month,
+        savings_goals=savings_goals,
     )
 
 
@@ -336,6 +463,9 @@ def add_expense():
         selected_year,
         selected_month,
     )
+    savings_goals, savings_goals_error = load_savings_goals()
+    if savings_goals_error:
+        flash(savings_goals_error, "error")
 
     return render_template(
         "index.html",
@@ -354,6 +484,7 @@ def add_expense():
         month_options=MONTH_OPTIONS,
         selected_year=selected_year,
         selected_month=selected_month,
+        savings_goals=savings_goals,
     )
 
 
@@ -503,6 +634,9 @@ def edit_entry(entry_type, entry_id):
         selected_year,
         selected_month,
     )
+    savings_goals, savings_goals_error = load_savings_goals()
+    if savings_goals_error:
+        flash(savings_goals_error, "error")
 
     return render_template(
         "index.html",
@@ -528,6 +662,7 @@ def edit_entry(entry_type, entry_id):
         month_options=MONTH_OPTIONS,
         selected_year=selected_year,
         selected_month=selected_month,
+        savings_goals=savings_goals,
     )
 
 

@@ -695,6 +695,94 @@
             </section>
         {% endif %}
 
+        <section class="panel edit-panel" aria-labelledby="savings-goal-heading">
+            <h2 class="panel-heading" id="savings-goal-heading">Create Savings Goal</h2>
+            <div class="panel-body">
+                <form
+                    method="post"
+                    action="{{ url_for(
+                        'create_savings_goal',
+                        budget_year=selected_year,
+                        budget_month=selected_month
+                    ) }}"
+                >
+                    <div class="entry-fields">
+                        <div class="field">
+                            <label for="goal-name">Goal Name</label>
+                            <input
+                                id="goal-name"
+                                name="goal_name"
+                                type="text"
+                                maxlength="100"
+                                required
+                            >
+                        </div>
+
+                        <div class="field">
+                            <label for="target-amount">Target Amount</label>
+                            <input
+                                id="target-amount"
+                                name="target_amount"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                placeholder="0.00"
+                                required
+                            >
+                        </div>
+
+                        <div class="field field-wide">
+                            <label for="target-date">Target Date</label>
+                            <input
+                                id="target-date"
+                                name="target_date"
+                                type="date"
+                                required
+                            >
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button class="primary-button" type="submit">Create Savings Goal</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- AI-assisted code (GitHub Copilot) for SCRUM-47. -->
+        <section class="panel records-panel" id="savings-goals" aria-labelledby="saved-goals-heading">
+            <h2 class="panel-heading" id="saved-goals-heading">Saved Savings Goals</h2>
+            <div class="panel-body">
+                {% if savings_goals %}
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Goal Name</th>
+                                    <th>Target Amount</th>
+                                    <th>Target Date</th>
+                                    <th>Saved</th>
+                                    <th>Progress</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for goal in savings_goals %}
+                                    <tr>
+                                        <td>{{ goal.name }}</td>
+                                        <td>{{ "${:,.2f}".format(goal.target_amount) }}</td>
+                                        <td>{{ goal.target_date }}</td>
+                                        <td>{{ "${:,.2f}".format(goal.saved_amount) }}</td>
+                                        <td>{{ goal.progress }}%</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No savings goals have been created yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
         {% if edit_load_error %}
             <p class="notice notice-error" role="alert">{{ edit_load_error }}</p>
         {% endif %}
