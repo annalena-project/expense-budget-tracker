@@ -388,6 +388,50 @@
             overflow-x: auto;
         }
 
+        .expense-category-layout {
+            display: grid;
+            grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+            align-items: center;
+            gap: 28px;
+        }
+
+        .expense-category-pie {
+            width: min(100%, 240px);
+            aspect-ratio: 1;
+            margin: 0 auto;
+            border-radius: 50%;
+        }
+
+        .expense-category-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 8px 20px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .expense-category-item {
+            display: grid;
+            grid-template-columns: 12px minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .expense-category-swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+            background: var(--category-color);
+        }
+
+        .expense-category-amount {
+            font-weight: 650;
+            white-space: nowrap;
+        }
+
         table {
             width: 100%;
             min-width: 510px;
@@ -561,6 +605,11 @@
             .form-grid,
             .records-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .expense-category-layout {
+                grid-template-columns: 1fr;
+                gap: 22px;
             }
 
             .summary-grid {
@@ -1133,6 +1182,47 @@
                     </form>
                 </div>
             </article>
+        </section>
+
+        <!-- AI-assisted code (GitHub Copilot) for SCRUM-54. -->
+        <section class="panel records-panel" aria-labelledby="expense-category-heading">
+            <h2 class="panel-heading" id="expense-category-heading">Expenses by Category</h2>
+            <div class="panel-body">
+                {% if expense_load_error %}
+                    <p class="notice notice-error" role="alert">
+                        Category chart is unavailable because expense records could not be loaded.
+                    </p>
+                {% elif expense_category_chart.has_expenses %}
+                    <div class="expense-category-layout">
+                        <div
+                            class="expense-category-pie"
+                            role="img"
+                            aria-label="Expense category pie chart for {{ month_options[selected_month - 1][1] }} {{ selected_year }}"
+                            style="background: {{ expense_category_chart.gradient }};"
+                        ></div>
+                        <ul class="expense-category-list">
+                            {% for category in expense_category_chart.categories %}
+                                <li class="expense-category-item">
+                                    <span
+                                        class="expense-category-swatch"
+                                        style="--category-color: {{ category.color }};"
+                                        aria-hidden="true"
+                                    ></span>
+                                    <span>{{ category.name }}</span>
+                                    <span class="expense-category-amount">
+                                        {{ "${:,.2f}".format(category.amount) }}
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% else %}
+                    <p class="empty-state">
+                        No expense records for {{ month_options[selected_month - 1][1] }}
+                        {{ selected_year }}.
+                    </p>
+                {% endif %}
+            </div>
         </section>
 
         <!-- AI-assisted code (GitHub Copilot) for SCRUM-40. -->
