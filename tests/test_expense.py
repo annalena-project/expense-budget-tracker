@@ -69,11 +69,16 @@ def test_display_saved_expense(client, test_db):
     response = client.get("/?budget_year=2026&budget_month=6")
 
     assert response.status_code == 200
-    assert b"Bus fare" in response.data
-    assert b"18.25" in response.data
-    assert b"Transportation" in response.data
-    assert b"July train ticket" not in response.data
-    assert b"27.50" not in response.data
+    html = response.get_data(as_text=True)
+    # AI-assisted test update (GitHub Copilot) for SCRUM-58.
+    expenses_panel = '<article class="panel records-panel" id="expenses">'
+    assert expenses_panel in html
+    saved_expenses = html.split(expenses_panel, 1)[1].split("</article>", 1)[0]
+    assert "Bus fare" in saved_expenses
+    assert "18.25" in saved_expenses
+    assert "Transportation" in saved_expenses
+    assert "July train ticket" not in saved_expenses
+    assert "27.50" not in saved_expenses
 
 
 def test_edit_expense(client, test_db):
