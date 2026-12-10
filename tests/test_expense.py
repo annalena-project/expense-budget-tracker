@@ -54,13 +54,26 @@ def test_display_saved_expense(client, test_db):
                     "Transportation",
                 ),
             )
+            # AI-assisted change (GitHub Copilot) for SCRUM-40.
+            cursor.execute(
+                "INSERT INTO expense (amount, description, date, category) "
+                "VALUES (%s, %s, %s, %s)",
+                (
+                    Decimal("27.50"),
+                    "July train ticket",
+                    "2026-07-02",
+                    "Transportation",
+                ),
+            )
 
-    response = client.get("/")
+    response = client.get("/?budget_year=2026&budget_month=6")
 
     assert response.status_code == 200
     assert b"Bus fare" in response.data
     assert b"18.25" in response.data
     assert b"Transportation" in response.data
+    assert b"July train ticket" not in response.data
+    assert b"27.50" not in response.data
 
 
 def test_edit_expense(client, test_db):

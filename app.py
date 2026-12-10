@@ -101,29 +101,27 @@ def load_entries(year=None, month=None):
                 except psycopg.Error:
                     app.logger.exception("Database error while closing records connection.")
 
+    if year is not None and month is not None:
+        # AI-assisted code (GitHub Copilot) for SCRUM-40.
+        income_entries = [
+            entry
+            for entry in income_entries
+            if entry["date"].year == year and entry["date"].month == month
+        ]
+        expense_entries = [
+            entry
+            for entry in expense_entries
+            if entry["date"].year == year and entry["date"].month == month
+        ]
+
     totals = None
     if not income_load_error and not expense_load_error:
-        if year is not None and month is not None:
-            income_for_month = [
-                entry
-                for entry in income_entries
-                if entry["date"].year == year and entry["date"].month == month
-            ]
-            expenses_for_month = [
-                entry
-                for entry in expense_entries
-                if entry["date"].year == year and entry["date"].month == month
-            ]
-        else:
-            income_for_month = income_entries
-            expenses_for_month = expense_entries
-
         total_income = sum(
-            (Decimal(str(entry["amount"])) for entry in income_for_month),
+            (Decimal(str(entry["amount"])) for entry in income_entries),
             Decimal("0.00"),
         )
         total_expenses = sum(
-            (Decimal(str(entry["amount"])) for entry in expenses_for_month),
+            (Decimal(str(entry["amount"])) for entry in expense_entries),
             Decimal("0.00"),
         )
         balance = total_income - total_expenses

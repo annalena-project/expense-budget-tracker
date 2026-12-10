@@ -955,6 +955,7 @@
             </article>
         </section>
 
+        <!-- AI-assisted code (GitHub Copilot) for SCRUM-40. -->
         <section class="records-grid" aria-label="Saved income and expenses">
             <article class="panel records-panel" id="incomes">
                 <h2 class="panel-heading">Incomes</h2>
@@ -1013,7 +1014,10 @@
                             </table>
                         </div>
                     {% elif not income_load_error %}
-                        <p class="empty-state">No income entries have been added yet.</p>
+                        <p class="empty-state">
+                            No income records for {{ month_options[selected_month - 1][1] }}
+                            {{ selected_year }}.
+                        </p>
                     {% endif %}
                 </div>
             </article>
@@ -1077,7 +1081,10 @@
                             </table>
                         </div>
                     {% elif not expense_load_error %}
-                        <p class="empty-state">No expenses have been added yet.</p>
+                        <p class="empty-state">
+                            No expense records for {{ month_options[selected_month - 1][1] }}
+                            {{ selected_year }}.
+                        </p>
                     {% endif %}
                 </div>
             </article>
