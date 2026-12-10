@@ -485,6 +485,59 @@
             white-space: nowrap;
         }
 
+        .income-expense-chart {
+            display: grid;
+            max-width: 860px;
+            gap: 20px;
+        }
+
+        .income-expense-row {
+            display: grid;
+            grid-template-columns: minmax(82px, 110px) minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .income-expense-label {
+            color: #34443a;
+            font-weight: 650;
+        }
+
+        .income-expense-track {
+            height: 28px;
+            overflow: hidden;
+            border-radius: 7px;
+            background: #f3f6f4;
+        }
+
+        .income-expense-bar {
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+        }
+
+        .income-expense-bar-income {
+            background: var(--green);
+        }
+
+        .income-expense-bar-expenses {
+            background: var(--danger);
+        }
+
+        .income-expense-value {
+            color: #516158;
+            font-weight: 650;
+            white-space: nowrap;
+        }
+
+        .income-expense-difference {
+            margin: 22px 0 0;
+            padding-top: 16px;
+            border-top: 1px solid var(--line);
+            color: #34443a;
+            font-weight: 700;
+        }
+
         table {
             width: 100%;
             min-width: 510px;
@@ -1330,6 +1383,66 @@
                     {% endif %}
                 {% else %}
                     <p class="empty-state">No expense records for {{ selected_year }}.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- AI-assisted code (GitHub Copilot) for SCRUM-62. -->
+        <section class="panel records-panel" aria-labelledby="income-expense-heading">
+            <h2 class="panel-heading" id="income-expense-heading">Income vs. Expenses</h2>
+            <div class="panel-body">
+                {% if income_load_error or expense_load_error or not totals %}
+                    <p class="notice notice-error" role="alert">
+                        The income vs. expenses chart is unavailable because selected-period totals
+                        could not be loaded.
+                    </p>
+                {% else %}
+                    {% if totals.income_expense_chart.maximum > 0 %}
+                        {% set income_width = (
+                            totals.income_expense_chart.income * 100
+                            / totals.income_expense_chart.maximum
+                        ) %}
+                        {% set expenses_width = (
+                            totals.income_expense_chart.expenses * 100
+                            / totals.income_expense_chart.maximum
+                        ) %}
+                    {% else %}
+                        {% set income_width = 0 %}
+                        {% set expenses_width = 0 %}
+                    {% endif %}
+
+                    <div class="income-expense-chart">
+                        <div class="income-expense-row">
+                            <span class="income-expense-label">Income</span>
+                            <div class="income-expense-track" aria-hidden="true">
+                                <span
+                                    class="income-expense-bar income-expense-bar-income"
+                                    style="width: {{ income_width }}%"
+                                ></span>
+                            </div>
+                            <span class="income-expense-value">{{ totals.income }}</span>
+                        </div>
+                        <div class="income-expense-row">
+                            <span class="income-expense-label">Expenses</span>
+                            <div class="income-expense-track" aria-hidden="true">
+                                <span
+                                    class="income-expense-bar income-expense-bar-expenses"
+                                    style="width: {{ expenses_width }}%"
+                                ></span>
+                            </div>
+                            <span class="income-expense-value">{{ totals.expenses }}</span>
+                        </div>
+                    </div>
+                    <p class="income-expense-difference">
+                        Income minus expenses:
+                        <strong>{{ totals.income_expense_difference }}</strong>
+                    </p>
+                    {% if totals.income_expense_chart.maximum == 0 %}
+                        <p class="empty-state">
+                            No income or expense records for
+                            {{ month_options[selected_month - 1][1] }} {{ selected_year }}.
+                        </p>
+                    {% endif %}
                 {% endif %}
             </div>
         </section>
