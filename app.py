@@ -134,79 +134,13 @@ def load_entries(year=None, month=None):
     return income_entries, income_load_error, expense_entries, expense_load_error, totals
 
 
-def load_spending_limit_summary(year, month):
-    """Load the selected month's spending limit and actual expense total."""
-    connection = None
-    cursor = None
-
-    try:
-        connection = get_db_connection()
-        cursor = connection.cursor()
-        cursor.execute(
-            "SELECT amount FROM monthly_budgets WHERE year = %s AND month = %s",
-            (year, month),
-        )
-        limit_row = cursor.fetchone()
-        spending_limit = Decimal(str(limit_row[0])) if limit_row else None
-
-        start_date = datetime(year, month, 1).date()
-        if month == 12:
-            end_date = datetime(year + 1, 1, 1).date()
-        else:
-            end_date = datetime(year, month + 1, 1).date()
-
-        cursor.execute(
-            "SELECT COALESCE(SUM(amount), 0) FROM expense "
-            "WHERE date >= %s AND date < %s",
-            (start_date, end_date),
-        )
-        actual_spending = Decimal(str(cursor.fetchone()[0]))
-
-        if spending_limit is None:
-            remaining = None
-            percentage_used = None
-            status = "no_limit"
-        else:
-            remaining = spending_limit - actual_spending
-            percentage_used = (
-                actual_spending * Decimal("100") / spending_limit
-            ).quantize(Decimal("0.01"))
-            status = "over_limit" if actual_spending > spending_limit else "within_limit"
-
-        return {
-            "limit": spending_limit,
-            "actual": actual_spending,
-            "remaining": remaining,
-            "percentage_used": percentage_used,
-            "status": status,
-        }, None
-    except psycopg.Error:
-        app.logger.exception("Database error while loading the spending limit summary.")
-        if connection is not None:
-            try:
-                connection.rollback()
-            except psycopg.Error:
-                app.logger.exception("Database error while rolling back spending summary.")
-        return None, "Could not load spending limit details. Please try again."
-    finally:
-        try:
-            if cursor is not None:
-                cursor.close()
-        except psycopg.Error:
-            app.logger.exception("Database error while closing spending summary cursor.")
-        finally:
-            if connection is not None:
-                try:
-                    connection.close()
-                except psycopg.Error:
-                    app.logger.exception("Database error while closing spending summary connection.")
-
-
 # AI-assisted code (GitHub Copilot) for SCRUM-94.
-def validate_period_values(year_value, month_value):
-    """Validate a month and year, defaulting to the current period if omitted."""
+def get_selected_period():
+    """Validate the selected month and year, defaulting to the current period."""
     current_date = datetime.now()
     default_period = (current_date.year, current_date.month)
+    year_value = request.args.get("budget_year")
+    month_value = request.args.get("budget_month")
 
     if year_value is None and month_value is None:
         return default_period[0], default_period[1], None
@@ -229,98 +163,6 @@ def validate_period_values(year_value, month_value):
         return default_period[0], default_period[1], "Month must be between 1 and 12."
 
     return year, month, None
-
-
-def get_selected_period():
-    """Validate the selected month and year from the page query parameters."""
-    return validate_period_values(
-        request.args.get("budget_year"),
-        request.args.get("budget_month"),
-    )
-
-
-# AI-assisted code (GitHub Copilot) for SCRUM-41.
-@app.route("/spending-limits", methods=["POST"])
-def save_spending_limit():
-    """Create or update the spending limit for a selected month."""
-    year_value = request.form.get("year")
-    month_value = request.form.get("month")
-    if year_value is None and month_value is None:
-        year_value = request.args.get("budget_year")
-        month_value = request.args.get("budget_month")
-
-    selected_year, selected_month, period_error = validate_period_values(
-        year_value,
-        month_value,
-    )
-    errors = []
-    if period_error:
-        errors.append(period_error)
-
-    amount_value = request.form.get("amount", "").strip()
-    amount = None
-    try:
-        amount = Decimal(amount_value)
-        if not amount.is_finite():
-            errors.append("Enter a finite spending limit amount.")
-        elif amount <= 0:
-            errors.append("Spending limit must be greater than zero.")
-        elif amount.as_tuple().exponent < -2:
-            errors.append("Spending limit cannot have more than two decimal places.")
-        elif amount > Decimal("99999999.99"):
-            errors.append("Spending limit cannot exceed $99,999,999.99.")
-    except InvalidOperation:
-        errors.append("Enter a valid spending limit amount.")
-
-    if errors:
-        for error in errors:
-            flash(error, "error")
-    else:
-        connection = None
-        cursor = None
-        try:
-            connection = get_db_connection()
-            cursor = connection.cursor()
-            cursor.execute(
-                "INSERT INTO monthly_budgets (year, month, amount) "
-                "VALUES (%s, %s, %s) "
-                "ON CONFLICT (year, month) "
-                "DO UPDATE SET amount = EXCLUDED.amount",
-                (selected_year, selected_month, amount),
-            )
-            connection.commit()
-            flash(
-                f"Spending limit of ${amount:,.2f} saved successfully.",
-                "success",
-            )
-        except psycopg.Error:
-            app.logger.exception("Database error while saving the spending limit.")
-            if connection is not None:
-                try:
-                    connection.rollback()
-                except psycopg.Error:
-                    app.logger.exception("Database error while rolling back spending limit.")
-            flash("Could not save the spending limit. Please try again.", "error")
-        finally:
-            try:
-                if cursor is not None:
-                    cursor.close()
-            except psycopg.Error:
-                app.logger.exception("Database error while closing spending limit cursor.")
-            finally:
-                if connection is not None:
-                    try:
-                        connection.close()
-                    except psycopg.Error:
-                        app.logger.exception("Database error while closing spending limit connection.")
-
-    return redirect(
-        url_for(
-            "home",
-            budget_year=selected_year,
-            budget_month=selected_month,
-        )
-    )
 
 
 # Show the form on GET requests and process it when it is submitted with POST.
@@ -395,12 +237,6 @@ def home():
         selected_year,
         selected_month,
     )
-    spending_limit_summary, spending_limit_error = load_spending_limit_summary(
-        selected_year,
-        selected_month,
-    )
-    if spending_limit_error:
-        flash(spending_limit_error, "error")
 
     return render_template(
         "index.html",
@@ -419,8 +255,6 @@ def home():
         month_options=MONTH_OPTIONS,
         selected_year=selected_year,
         selected_month=selected_month,
-        spending_limit_summary=spending_limit_summary,
-        spending_limit_error=spending_limit_error,
     )
 
 
@@ -502,12 +336,6 @@ def add_expense():
         selected_year,
         selected_month,
     )
-    spending_limit_summary, spending_limit_error = load_spending_limit_summary(
-        selected_year,
-        selected_month,
-    )
-    if spending_limit_error:
-        flash(spending_limit_error, "error")
 
     return render_template(
         "index.html",
@@ -526,8 +354,6 @@ def add_expense():
         month_options=MONTH_OPTIONS,
         selected_year=selected_year,
         selected_month=selected_month,
-        spending_limit_summary=spending_limit_summary,
-        spending_limit_error=spending_limit_error,
     )
 
 
@@ -677,12 +503,6 @@ def edit_entry(entry_type, entry_id):
         selected_year,
         selected_month,
     )
-    spending_limit_summary, spending_limit_error = load_spending_limit_summary(
-        selected_year,
-        selected_month,
-    )
-    if spending_limit_error:
-        flash(spending_limit_error, "error")
 
     return render_template(
         "index.html",
@@ -708,8 +528,6 @@ def edit_entry(entry_type, entry_id):
         month_options=MONTH_OPTIONS,
         selected_year=selected_year,
         selected_month=selected_month,
-        spending_limit_summary=spending_limit_summary,
-        spending_limit_error=spending_limit_error,
     )
 
 
