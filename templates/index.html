@@ -162,6 +162,11 @@
             box-shadow: var(--shadow);
         }
 
+        /* AI-assisted SCRUM-91 summary, feedback, and action styling. */
+        .summary-card > div {
+            min-width: 0;
+        }
+
         .income-total {
             background: #e5f6e8;
         }
@@ -208,10 +213,10 @@
         .savings-status {
             margin: 0;
             color: #8A5A00;
-            font-size: 1.05rem;
+            font-size: clamp(1.45rem, 2.5vw, 1.9rem);
             font-weight: 700;
             line-height: 1.25;
-            white-space: nowrap;
+            overflow-wrap: anywhere;
         }
 
         .summary-label {
@@ -238,6 +243,36 @@
             gap: 22px;
             margin-bottom: 26px;
             align-items: start;
+        }
+
+        /* AI-assisted SCRUM-91 dashboard columns. */
+        .dashboard-columns {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            align-items: start;
+            gap: 22px;
+        }
+
+        .dashboard-column {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            gap: 26px;
+        }
+
+        .dashboard-column > * {
+            margin: 0;
+        }
+
+        .dashboard-left .form-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        /* AI-assisted SCRUM-91: stack full-width records below the right-column chart. */
+        .dashboard-right .records-grid {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 26px;
+            margin: 0;
         }
 
         .panel {
@@ -334,19 +369,27 @@
 
         .notice-list {
             margin: 0 0 16px;
-            padding: 11px 14px 11px 34px;
-            border: 1px solid #f1caca;
+            padding: 11px 14px;
+            border: 1px solid transparent;
             border-radius: 8px;
-            background: #fff4f3;
-            color: #8e2f2c;
-            font-size: 0.92rem;
+            font-size: 0.93rem;
+            line-height: 1.45;
         }
 
         .notice {
             margin: 0 0 16px;
             padding: 11px 14px;
+            border: 1px solid transparent;
             border-radius: 8px;
             font-size: 0.93rem;
+            line-height: 1.45;
+        }
+
+        .notice-list {
+            padding-left: 34px;
+            border-color: #f1caca;
+            background: #fff4f3;
+            color: #8e2f2c;
         }
 
         .notice-error {
@@ -381,6 +424,11 @@
 
         .records-panel .panel-body {
             padding: 0;
+        }
+
+        /* AI-assisted SCRUM-91 chart panel padding. */
+        .chart-panel .panel-body {
+            padding: 20px;
         }
 
         .table-scroll {
@@ -438,11 +486,12 @@
         }
 
         .monthly-trends-chart {
+            /* AI-assisted SCRUM-91 chart sizing: keep all months visible on desktop. */
             display: grid;
-            grid-template-columns: repeat(12, minmax(64px, 1fr));
+            grid-template-columns: repeat(12, minmax(0, 1fr));
             align-items: end;
             gap: 8px;
-            min-width: 960px;
+            min-width: 0;
             margin: 0;
             padding: 18px 0 0;
             list-style: none;
@@ -458,8 +507,10 @@
 
         .monthly-trend-amount {
             color: #516158;
-            font-size: 0.76rem;
-            white-space: nowrap;
+            font-size: 0.68rem;
+            line-height: 1.15;
+            text-align: center;
+            overflow-wrap: anywhere;
         }
 
         .monthly-trend-plot {
@@ -481,7 +532,7 @@
 
         .monthly-trend-month {
             color: #516158;
-            font-size: 0.74rem;
+            font-size: 0.68rem;
             white-space: nowrap;
         }
 
@@ -602,17 +653,32 @@
             gap: 9px;
         }
 
-        .edit-link {
-            color: var(--green);
-            font-size: 0.88rem;
-            font-weight: 650;
+        .edit-link,
+        .delete-button {
+            min-height: 32px;
+            padding: 5px 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            font-size: 0.82rem;
+            font-weight: 630;
+            line-height: 1.2;
             text-decoration: none;
+            white-space: nowrap;
+            cursor: pointer;
         }
 
-        .edit-link:hover,
-        .edit-link:focus-visible {
+        .edit-link {
+            border-color: #cfe0d4;
+            background: #f6fbf7;
+            color: var(--green);
+        }
+
+        .edit-link:hover {
             color: var(--forest-dark);
-            text-decoration: underline;
+            background: #e8f4eb;
         }
 
         .delete-form {
@@ -621,20 +687,19 @@
         }
 
         .delete-button {
-            min-height: 32px;
-            padding: 5px 9px;
-            border: 1px solid #f0caca;
-            border-radius: 7px;
+            border-color: #f0caca;
             background: #fff6f5;
             color: #b53333;
-            cursor: pointer;
-            font-size: 0.82rem;
-            font-weight: 630;
         }
 
-        .delete-button:hover,
-        .delete-button:focus-visible {
+        .delete-button:hover {
             background: #fee9e7;
+        }
+
+        .edit-link:focus-visible,
+        .delete-button:focus-visible {
+            outline: 3px solid rgba(67, 133, 101, 0.28);
+            outline-offset: 2px;
         }
 
         .empty-state {
@@ -647,6 +712,34 @@
         @media (max-width: 1100px) {
             .summary-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .dashboard-right .expense-category-layout {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 22px;
+            }
+        }
+
+        @media (max-width: 1000px) {
+            .dashboard-columns {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+
+        @media (max-width: 700px) {
+            .monthly-trends-chart {
+                grid-template-columns: repeat(12, minmax(64px, 1fr));
+                min-width: 960px;
+            }
+
+            .monthly-trend-amount {
+                font-size: 0.76rem;
+                white-space: nowrap;
+                overflow-wrap: normal;
+            }
+
+            .monthly-trend-month {
+                font-size: 0.74rem;
             }
         }
 
@@ -749,6 +842,10 @@
                 padding: 16px;
             }
 
+            .chart-panel .panel-body {
+                padding: 16px;
+            }
+
             .entry-fields {
                 grid-template-columns: 1fr;
             }
@@ -760,6 +857,21 @@
             th,
             td {
                 padding: 10px 12px;
+            }
+        }
+
+        /* AI-assisted SCRUM-91 spacing and responsive layout improvements. */
+        .page-content > * {
+            margin: 0;
+        }
+
+        .page-content > * + * {
+            margin-top: 26px;
+        }
+
+        @media (max-width: 700px) {
+            .page-content > * + * {
+                margin-top: 20px;
             }
         }
     </style>
@@ -870,717 +982,732 @@
             </section>
         {% endif %}
 
-        <section class="panel edit-panel" aria-labelledby="savings-goal-heading">
-            <h2 class="panel-heading" id="savings-goal-heading">Create Savings Goal</h2>
-            <div class="panel-body">
-                <form
-                    method="post"
-                    action="{{ url_for(
-                        'create_savings_goal',
-                        budget_year=selected_year,
-                        budget_month=selected_month
-                    ) }}"
-                >
-                    <div class="entry-fields">
-                        <div class="field">
-                            <label for="goal-name">Goal Name</label>
-                            <input
-                                id="goal-name"
-                                name="goal_name"
-                                type="text"
-                                maxlength="100"
-                                required
+        <!-- AI-assisted SCRUM-91 dashboard layout and left-column order. -->
+        <div class="dashboard-columns">
+            <div class="dashboard-column dashboard-left">
+                <section class="form-grid" aria-label="Add income or expense">
+                    <article class="panel">
+                        <h2 class="panel-heading">Add Income</h2>
+                        <div class="panel-body">
+                            {% if errors %}
+                                <ul class="notice-list" role="alert">
+                                    {% for error in errors %}
+                                        <li>{{ error }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+
+                            {% if confirmation %}
+                                <p class="notice notice-success" role="status">{{ confirmation }}</p>
+                            {% endif %}
+
+                            <form
+                                method="post"
+                                action="{{ url_for('home', budget_year=selected_year, budget_month=selected_month) }}"
                             >
-                        </div>
+                                <div class="entry-fields">
+                                    <div class="field">
+                                        <label for="description">Description</label>
+                                        <input
+                                            id="description"
+                                            name="description"
+                                            type="text"
+                                            placeholder="e.g. Salary"
+                                            value="{{ form_values.description }}"
+                                            required
+                                        >
+                                    </div>
 
-                        <div class="field">
-                            <label for="target-amount">Target Amount</label>
-                            <input
-                                id="target-amount"
-                                name="target_amount"
-                                type="number"
-                                min="0.01"
-                                step="0.01"
-                                placeholder="0.00"
-                                required
+                                    <div class="field">
+                                        <label for="amount">Amount</label>
+                                        <input
+                                            id="amount"
+                                            name="amount"
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            placeholder="0.00"
+                                            value="{{ form_values.amount }}"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="field field-wide">
+                                        <label for="date">Date</label>
+                                        <input
+                                            id="date"
+                                            name="date"
+                                            type="date"
+                                            value="{{ form_values.date }}"
+                                            required
+                                        >
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <button class="primary-button" type="submit">Add Income</button>
+                                </div>
+                            </form>
+                        </div>
+                    </article>
+
+                    <article class="panel">
+                        <h2 class="panel-heading">Add Expense</h2>
+                        <div class="panel-body">
+                            {% if expense_errors %}
+                                <ul class="notice-list" role="alert">
+                                    {% for error in expense_errors %}
+                                        <li>{{ error }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+
+                            {% if expense_confirmation %}
+                                <p class="notice notice-success" role="status">{{ expense_confirmation }}</p>
+                            {% endif %}
+
+                            <form
+                                method="post"
+                                action="{{ url_for('add_expense', budget_year=selected_year, budget_month=selected_month) }}"
                             >
-                        </div>
+                                <div class="entry-fields">
+                                    <div class="field">
+                                        <label for="expense-description">Description</label>
+                                        <input
+                                            id="expense-description"
+                                            name="description"
+                                            type="text"
+                                            placeholder="e.g. Groceries"
+                                            value="{{ expense_form_values.description }}"
+                                            required
+                                        >
+                                    </div>
 
-                        <div class="field field-wide">
-                            <label for="target-date">Target Date</label>
-                            <input
-                                id="target-date"
-                                name="target_date"
-                                type="date"
-                                required
-                            >
-                        </div>
-                    </div>
-                    <div class="form-actions">
-                        <button class="primary-button" type="submit">Create Savings Goal</button>
-                    </div>
-                </form>
-            </div>
-        </section>
+                                    <div class="field">
+                                        <label for="expense-amount">Amount</label>
+                                        <input
+                                            id="expense-amount"
+                                            name="amount"
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            placeholder="0.00"
+                                            value="{{ expense_form_values.amount }}"
+                                            required
+                                        >
+                                    </div>
 
-        <!-- AI-assisted code (GitHub Copilot) for SCRUM-47. -->
-        <section class="panel records-panel" id="savings-goals" aria-labelledby="saved-goals-heading">
-            <h2 class="panel-heading" id="saved-goals-heading">Saved Savings Goals</h2>
-            <div class="panel-body">
-                {% if savings_goals %}
-                    <div class="table-scroll">
-                        <table>
-                            <thead>
-                                <tr>
-                                    <th>Goal Name</th>
-                                    <th>Target Amount</th>
-                                    <th>Target Date</th>
-                                    <th>Saved</th>
-                                    <th>Progress</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for goal in savings_goals %}
-                                    {% set progress_width = [goal.progress, 100] | min %}
-                                    <tr>
-                                        <td>{{ goal.name }}</td>
-                                        <td>{{ "${:,.2f}".format(goal.target_amount) }}</td>
-                                        <td>{{ goal.target_date }}</td>
-                                        <td>{{ "${:,.2f}".format(goal.saved_amount) }}</td>
-                                        <td>
-                                            <div class="goal-progress">
-                                                <span>{{ goal.progress }}%</span>
-                                                <div
-                                                    class="progress-track"
-                                                    role="progressbar"
-                                                    aria-label="{{ goal.name }} progress"
-                                                    aria-valuemin="0"
-                                                    aria-valuemax="100"
-                                                    aria-valuenow="{{ progress_width }}"
-                                                    aria-valuetext="{{ goal.progress }}%"
-                                                >
-                                                    <span
-                                                        class="progress-fill"
-                                                        style="width: {{ progress_width }}%"
-                                                    ></span>
-                                                </div>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                {% else %}
-                    <p class="empty-state">No savings goals have been created yet.</p>
-                {% endif %}
-            </div>
-        </section>
+                                    <div class="field">
+                                        <label for="expense-date">Date</label>
+                                        <input
+                                            id="expense-date"
+                                            name="date"
+                                            type="date"
+                                            value="{{ expense_form_values.date }}"
+                                            required
+                                        >
+                                    </div>
 
-        <!-- AI-assisted code (GitHub Copilot) for SCRUM-48. -->
-        <section class="panel edit-panel" aria-labelledby="savings-contribution-heading">
-            <h2 class="panel-heading" id="savings-contribution-heading">Add Savings Contribution</h2>
-            <div class="panel-body">
-                <form
-                    method="post"
-                    action="/savings-contributions?budget_year={{ selected_year }}&amp;budget_month={{ selected_month }}"
-                >
-                    <div class="entry-fields">
-                        <div class="field">
-                            <label for="contribution-goal">Savings Goal</label>
-                            <select id="contribution-goal" name="goal_id" required>
-                                {% for goal in savings_goals %}
-                                    <option value="{{ goal.id }}">{{ goal.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-
-                        <div class="field">
-                            <label for="contribution-amount">Contribution Amount</label>
-                            <input
-                                id="contribution-amount"
-                                name="amount"
-                                type="number"
-                                min="0.01"
-                                step="0.01"
-                                placeholder="0.00"
-                                required
-                            >
-                        </div>
-
-                        <div class="field field-wide">
-                            <label for="contribution-date">Contribution Date</label>
-                            <input
-                                id="contribution-date"
-                                name="date"
-                                type="date"
-                                required
-                            >
-                        </div>
-                    </div>
-                    {% if not savings_goals %}
-                        <p class="empty-state">Create a savings goal before adding a contribution.</p>
-                    {% endif %}
-                    <div class="form-actions">
-                        <button class="primary-button" type="submit" {% if not savings_goals %}disabled{% endif %}>
-                            Add Contribution
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </section>
-
-        {% if edit_load_error %}
-            <p class="notice notice-error" role="alert">{{ edit_load_error }}</p>
-        {% endif %}
-
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    {% if category == "error" %}
-                        <p class="notice notice-error" role="alert">{{ message }}</p>
-                    {% elif category == "info" %}
-                        <p class="notice notice-info" role="status">{{ message }}</p>
-                    {% else %}
-                        <p class="notice notice-success" role="status">{{ message }}</p>
-                    {% endif %}
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        {% if edit_entry %}
-            <section class="panel edit-panel">
-                {% if edit_type == "income" %}
-                    <h2 class="panel-heading">Edit Income</h2>
-                {% else %}
-                    <h2 class="panel-heading">Edit Expense</h2>
-                {% endif %}
-                <div class="panel-body">
-                    {% if edit_errors %}
-                        <ul class="notice-list" role="alert">
-                            {% for error in edit_errors %}
-                                <li>{{ error }}</li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-
-                    {% if edit_confirmation %}
-                        <p class="notice notice-success" role="status">{{ edit_confirmation }}</p>
-                    {% endif %}
-
-                    <form
-                        class="edit-form"
-                        method="post"
-                        action="{{ url_for(
-                            'edit_entry',
-                            entry_type=edit_type,
-                            entry_id=edit_entry_id,
-                            budget_year=selected_year,
-                            budget_month=selected_month
-                        ) }}"
-                    >
-                        <div class="entry-fields">
-                            <div class="field">
-                                <label for="edit-description">Description</label>
-                                <input
-                                    id="edit-description"
-                                    name="description"
-                                    type="text"
-                                    value="{{ edit_form_values.description }}"
-                                    required
-                                >
-                            </div>
-
-                            <div class="field">
-                                <label for="edit-amount">Amount</label>
-                                <input
-                                    id="edit-amount"
-                                    name="amount"
-                                    type="number"
-                                    min="0.01"
-                                    step="0.01"
-                                    value="{{ edit_form_values.amount }}"
-                                    required
-                                >
-                            </div>
-
-                            <div class="field">
-                                <label for="edit-date">Date</label>
-                                <input
-                                    id="edit-date"
-                                    name="date"
-                                    type="date"
-                                    value="{{ edit_form_values.date }}"
-                                    required
-                                >
-                            </div>
-
-                            {% if edit_type == "expense" %}
-                                <div class="field">
-                                    <label for="edit-category">Category</label>
-                                    <select id="edit-category" name="category" required>
-                                        {% for category in expense_categories %}
+                                    <div class="field">
+                                        <label for="expense-category">Category</label>
+                                        <select id="expense-category" name="category" required>
                                             <option
-                                                value="{{ category }}"
-                                                {% if edit_form_values.category == category %}selected{% endif %}
+                                                value=""
+                                                disabled
+                                                {% if not expense_form_values.category %}selected{% endif %}
                                             >
-                                                {{ category }}
+                                                Select a category
                                             </option>
+                                            {% for category in expense_categories %}
+                                                <option
+                                                    value="{{ category }}"
+                                                    {% if expense_form_values.category == category %}selected{% endif %}
+                                                >
+                                                    {{ category }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <button class="primary-button" type="submit">Add Expense</button>
+                                </div>
+                            </form>
+                        </div>
+                    </article>
+                </section>
+
+                <section class="panel edit-panel" aria-labelledby="savings-goal-heading">
+                    <h2 class="panel-heading" id="savings-goal-heading">Create Savings Goal</h2>
+                    <div class="panel-body">
+                        <form
+                            method="post"
+                            action="{{ url_for(
+                                'create_savings_goal',
+                                budget_year=selected_year,
+                                budget_month=selected_month
+                            ) }}"
+                        >
+                            <div class="entry-fields">
+                                <div class="field">
+                                    <label for="goal-name">Goal Name</label>
+                                    <input
+                                        id="goal-name"
+                                        name="goal_name"
+                                        type="text"
+                                        maxlength="100"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="field">
+                                    <label for="target-amount">Target Amount</label>
+                                    <input
+                                        id="target-amount"
+                                        name="target_amount"
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        placeholder="0.00"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="field field-wide">
+                                    <label for="target-date">Target Date</label>
+                                    <input
+                                        id="target-date"
+                                        name="target_date"
+                                        type="date"
+                                        required
+                                    >
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button class="primary-button" type="submit">Create Savings Goal</button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- AI-assisted code (GitHub Copilot) for SCRUM-47. -->
+                <section class="panel records-panel" id="savings-goals" aria-labelledby="saved-goals-heading">
+                    <h2 class="panel-heading" id="saved-goals-heading">Saved Savings Goals</h2>
+                    <div class="panel-body">
+                        {% if savings_goals %}
+                            <div class="table-scroll">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Goal Name</th>
+                                            <th>Target Amount</th>
+                                            <th>Target Date</th>
+                                            <th>Saved</th>
+                                            <th>Progress</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for goal in savings_goals %}
+                                            {% set progress_width = [goal.progress, 100] | min %}
+                                            <tr>
+                                                <td>{{ goal.name }}</td>
+                                                <td>{{ "${:,.2f}".format(goal.target_amount) }}</td>
+                                                <td>{{ goal.target_date }}</td>
+                                                <td>{{ "${:,.2f}".format(goal.saved_amount) }}</td>
+                                                <td>
+                                                    <div class="goal-progress">
+                                                        <span>{{ goal.progress }}%</span>
+                                                        <div
+                                                            class="progress-track"
+                                                            role="progressbar"
+                                                            aria-label="{{ goal.name }} progress"
+                                                            aria-valuemin="0"
+                                                            aria-valuemax="100"
+                                                            aria-valuenow="{{ progress_width }}"
+                                                            aria-valuetext="{{ goal.progress }}%"
+                                                        >
+                                                            <span
+                                                                class="progress-fill"
+                                                                style="width: {{ progress_width }}%"
+                                                            ></span>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% else %}
+                            <p class="empty-state">No savings goals have been created yet.</p>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- AI-assisted code (GitHub Copilot) for SCRUM-48. -->
+                <section class="panel edit-panel" aria-labelledby="savings-contribution-heading">
+                    <h2 class="panel-heading" id="savings-contribution-heading">Add Savings Contribution</h2>
+                    <div class="panel-body">
+                        <form
+                            method="post"
+                            action="/savings-contributions?budget_year={{ selected_year }}&amp;budget_month={{ selected_month }}"
+                        >
+                            <div class="entry-fields">
+                                <div class="field">
+                                    <label for="contribution-goal">Savings Goal</label>
+                                    <select id="contribution-goal" name="goal_id" required>
+                                        {% for goal in savings_goals %}
+                                            <option value="{{ goal.id }}">{{ goal.name }}</option>
                                         {% endfor %}
                                     </select>
                                 </div>
+
+                                <div class="field">
+                                    <label for="contribution-amount">Contribution Amount</label>
+                                    <input
+                                        id="contribution-amount"
+                                        name="amount"
+                                        type="number"
+                                        min="0.01"
+                                        step="0.01"
+                                        placeholder="0.00"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="field field-wide">
+                                    <label for="contribution-date">Contribution Date</label>
+                                    <input
+                                        id="contribution-date"
+                                        name="date"
+                                        type="date"
+                                        required
+                                    >
+                                </div>
+                            </div>
+                            {% if not savings_goals %}
+                                <p class="empty-state">Create a savings goal before adding a contribution.</p>
+                            {% endif %}
+                            <div class="form-actions">
+                                <button class="primary-button" type="submit" {% if not savings_goals %}disabled{% endif %}>
+                                    Add Contribution
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </section>
+
+                {% if edit_load_error %}
+                    <p class="notice notice-error" role="alert">{{ edit_load_error }}</p>
+                {% endif %}
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            {% if category == "error" %}
+                                <p class="notice notice-error" role="alert">{{ message }}</p>
+                            {% elif category == "info" %}
+                                <p class="notice notice-info" role="status">{{ message }}</p>
+                            {% else %}
+                                <p class="notice notice-success" role="status">{{ message }}</p>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% if edit_entry %}
+                    <section class="panel edit-panel">
+                        {% if edit_type == "income" %}
+                            <h2 class="panel-heading">Edit Income</h2>
+                        {% else %}
+                            <h2 class="panel-heading">Edit Expense</h2>
+                        {% endif %}
+                        <div class="panel-body">
+                            {% if edit_errors %}
+                                <ul class="notice-list" role="alert">
+                                    {% for error in edit_errors %}
+                                        <li>{{ error }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% endif %}
+
+                            {% if edit_confirmation %}
+                                <p class="notice notice-success" role="status">{{ edit_confirmation }}</p>
+                            {% endif %}
+
+                            <form
+                                class="edit-form"
+                                method="post"
+                                action="{{ url_for(
+                                    'edit_entry',
+                                    entry_type=edit_type,
+                                    entry_id=edit_entry_id,
+                                    budget_year=selected_year,
+                                    budget_month=selected_month
+                                ) }}"
+                            >
+                                <div class="entry-fields">
+                                    <div class="field">
+                                        <label for="edit-description">Description</label>
+                                        <input
+                                            id="edit-description"
+                                            name="description"
+                                            type="text"
+                                            value="{{ edit_form_values.description }}"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="field">
+                                        <label for="edit-amount">Amount</label>
+                                        <input
+                                            id="edit-amount"
+                                            name="amount"
+                                            type="number"
+                                            min="0.01"
+                                            step="0.01"
+                                            value="{{ edit_form_values.amount }}"
+                                            required
+                                        >
+                                    </div>
+
+                                    <div class="field">
+                                        <label for="edit-date">Date</label>
+                                        <input
+                                            id="edit-date"
+                                            name="date"
+                                            type="date"
+                                            value="{{ edit_form_values.date }}"
+                                            required
+                                        >
+                                    </div>
+
+                                    {% if edit_type == "expense" %}
+                                        <div class="field">
+                                            <label for="edit-category">Category</label>
+                                            <select id="edit-category" name="category" required>
+                                                {% for category in expense_categories %}
+                                                    <option
+                                                        value="{{ category }}"
+                                                        {% if edit_form_values.category == category %}selected{% endif %}
+                                                    >
+                                                        {{ category }}
+                                                    </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="form-actions">
+                                    <button class="primary-button" type="submit">Save Changes</button>
+                                </div>
+                            </form>
+                        </div>
+                    </section>
+                {% endif %}
+
+
+            </div>
+            <div class="dashboard-column dashboard-right">
+                <!-- AI-assisted code (GitHub Copilot) for SCRUM-54. -->
+                <section class="panel records-panel chart-panel" aria-labelledby="expense-category-heading">
+                    <h2 class="panel-heading" id="expense-category-heading">Expenses by Category</h2>
+                    <div class="panel-body">
+                        {% if expense_load_error %}
+                            <p class="notice notice-error" role="alert">
+                                Category chart is unavailable because expense records could not be loaded.
+                            </p>
+                        {% elif expense_category_chart.has_expenses %}
+                            <div class="expense-category-layout">
+                                <div
+                                    class="expense-category-pie"
+                                    role="img"
+                                    aria-label="Expense category pie chart for {{ month_options[selected_month - 1][1] }} {{ selected_year }}"
+                                    style="background: {{ expense_category_chart.gradient }};"
+                                ></div>
+                                <ul class="expense-category-list">
+                                    {% for category in expense_category_chart.categories %}
+                                        <li class="expense-category-item">
+                                            <span
+                                                class="expense-category-swatch"
+                                                style="--category-color: {{ category.color }};"
+                                                aria-hidden="true"
+                                            ></span>
+                                            <span>{{ category.name }}</span>
+                                            <span class="expense-category-amount">
+                                                {{ "${:,.2f}".format(category.amount) }}
+                                            </span>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% else %}
+                            <p class="empty-state">
+                                No expense records for {{ month_options[selected_month - 1][1] }}
+                                {{ selected_year }}.
+                            </p>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- AI-assisted code (GitHub Copilot) for SCRUM-58. -->
+                <section class="panel records-panel chart-panel" aria-labelledby="monthly-trends-heading">
+                    <h2 class="panel-heading" id="monthly-trends-heading">Monthly Spending Trends</h2>
+                    <div class="panel-body">
+                        {% if monthly_expenses_error %}
+                            <p class="notice notice-error" role="alert">
+                                Monthly spending data is unavailable for {{ selected_year }}.
+                                {{ monthly_expenses_error }}
+                            </p>
+                        {% elif monthly_expenses %}
+                            {% set trend_state = namespace(maximum=0, has_expenses=false) %}
+                            {% for month_data in monthly_expenses %}
+                                {% if month_data.total > trend_state.maximum %}
+                                    {% set trend_state.maximum = month_data.total %}
+                                {% endif %}
+                                {% if month_data.total > 0 %}
+                                    {% set trend_state.has_expenses = true %}
+                                {% endif %}
+                            {% endfor %}
+
+                            {% if trend_state.has_expenses %}
+                                <div class="monthly-trends-scroll">
+                                    <ul
+                                        class="monthly-trends-chart"
+                                        aria-label="Monthly expense amounts for {{ selected_year }}"
+                                    >
+                                        {% for month_data in monthly_expenses %}
+                                            <li class="monthly-trend-item">
+                                                <span class="monthly-trend-amount">
+                                                    {{ "${:,.2f}".format(month_data.total) }}
+                                                </span>
+                                                <div class="monthly-trend-plot" aria-hidden="true">
+                                                    {% if month_data.total > 0 %}
+                                                        {% set bar_height = month_data.total * 100 / trend_state.maximum %}
+                                                        <span
+                                                            class="monthly-trend-bar"
+                                                            style="height: {{ bar_height }}%"
+                                                        ></span>
+                                                    {% else %}
+                                                        <span class="monthly-trend-bar" style="height: 0%"></span>
+                                                    {% endif %}
+                                                </div>
+                                                <span
+                                                    class="monthly-trend-month"
+                                                    aria-label="{{ month_data.month }}"
+                                                    title="{{ month_data.month }}"
+                                                >
+                                                    {{ month_data.month[:3] }}
+                                                </span>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                </div>
+                            {% else %}
+                                <p class="empty-state">No expense records for {{ selected_year }}.</p>
+                            {% endif %}
+                        {% else %}
+                            <p class="empty-state">No expense records for {{ selected_year }}.</p>
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- AI-assisted code (GitHub Copilot) for SCRUM-62. -->
+                <section class="panel records-panel chart-panel" aria-labelledby="income-expense-heading">
+                    <h2 class="panel-heading" id="income-expense-heading">Income vs. Expenses</h2>
+                    <div class="panel-body">
+                        {% if income_load_error or expense_load_error or not totals %}
+                            <p class="notice notice-error" role="alert">
+                                The income vs. expenses chart is unavailable because selected-period totals
+                                could not be loaded.
+                            </p>
+                        {% else %}
+                            {% if totals.income_expense_chart.maximum > 0 %}
+                                {% set income_width = (
+                                    totals.income_expense_chart.income * 100
+                                    / totals.income_expense_chart.maximum
+                                ) %}
+                                {% set expenses_width = (
+                                    totals.income_expense_chart.expenses * 100
+                                    / totals.income_expense_chart.maximum
+                                ) %}
+                            {% else %}
+                                {% set income_width = 0 %}
+                                {% set expenses_width = 0 %}
+                            {% endif %}
+
+                            <div class="income-expense-chart">
+                                <div class="income-expense-row">
+                                    <span class="income-expense-label">Income</span>
+                                    <div class="income-expense-track" aria-hidden="true">
+                                        <span
+                                            class="income-expense-bar income-expense-bar-income"
+                                            style="width: {{ income_width }}%"
+                                        ></span>
+                                    </div>
+                                    <span class="income-expense-value">{{ totals.income }}</span>
+                                </div>
+                                <div class="income-expense-row">
+                                    <span class="income-expense-label">Expenses</span>
+                                    <div class="income-expense-track" aria-hidden="true">
+                                        <span
+                                            class="income-expense-bar income-expense-bar-expenses"
+                                            style="width: {{ expenses_width }}%"
+                                        ></span>
+                                    </div>
+                                    <span class="income-expense-value">{{ totals.expenses }}</span>
+                                </div>
+                            </div>
+                            <p class="income-expense-difference">
+                                Income minus expenses:
+                                <strong>{{ totals.income_expense_difference }}</strong>
+                            </p>
+                            {% if totals.income_expense_chart.maximum == 0 %}
+                                <p class="empty-state">
+                                    No income or expense records for
+                                    {{ month_options[selected_month - 1][1] }} {{ selected_year }}.
+                                </p>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </section>
+
+                <!-- AI-assisted SCRUM-91 table placement. -->
+                <!-- AI-assisted code (GitHub Copilot) for SCRUM-40. -->
+                <section class="records-grid" aria-label="Saved income and expenses">
+                    <article class="panel records-panel" id="incomes">
+                        <h2 class="panel-heading">Incomes</h2>
+                        {% if income_load_error %}
+                            <p class="notice notice-error" role="alert">{{ income_load_error }}</p>
+                        {% endif %}
+                        <div class="panel-body">
+                            {% if income_entries %}
+                                <div class="table-scroll">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>Description</th>
+                                                <th>Amount</th>
+                                                <th>Date</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for entry in income_entries %}
+                                                <tr>
+                                                    <td>{{ entry.description }}</td>
+                                                    <td>${{ "%.2f"|format(entry.amount) }}</td>
+                                                    <td>{{ entry.date }}</td>
+                                                    <td class="table-actions">
+                                                        <div class="action-controls">
+                                                            <a
+                                                                class="edit-link"
+                                                                href="{{ url_for(
+                                                                    'edit_entry',
+                                                                    entry_type='income',
+                                                                    entry_id=entry.id,
+                                                                    budget_year=selected_year,
+                                                                    budget_month=selected_month
+                                                                ) }}"
+                                                            >Edit</a>
+                                                            <form
+                                                                class="delete-form"
+                                                                method="post"
+                                                                action="{{ url_for(
+                                                                    'delete_entry',
+                                                                    entry_type='income',
+                                                                    entry_id=entry.id,
+                                                                    budget_year=selected_year,
+                                                                    budget_month=selected_month
+                                                                ) }}"
+                                                                onsubmit="return confirm('Are you sure you want to delete this income entry?');"
+                                                            >
+                                                                <button class="delete-button" type="submit">Delete</button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% elif not income_load_error %}
+                                <p class="empty-state">
+                                    No income records for {{ month_options[selected_month - 1][1] }}
+                                    {{ selected_year }}.
+                                </p>
                             {% endif %}
                         </div>
-                        <div class="form-actions">
-                            <button class="primary-button" type="submit">Save Changes</button>
-                        </div>
-                    </form>
-                </div>
-            </section>
-        {% endif %}
+                    </article>
 
-        <section class="form-grid" aria-label="Add income or expense">
-            <article class="panel">
-                <h2 class="panel-heading">Add Income</h2>
-                <div class="panel-body">
-                    {% if errors %}
-                        <ul class="notice-list" role="alert">
-                            {% for error in errors %}
-                                <li>{{ error }}</li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-
-                    {% if confirmation %}
-                        <p class="notice notice-success" role="status">{{ confirmation }}</p>
-                    {% endif %}
-
-                    <form
-                        method="post"
-                        action="{{ url_for('home', budget_year=selected_year, budget_month=selected_month) }}"
-                    >
-                        <div class="entry-fields">
-                            <div class="field">
-                                <label for="description">Description</label>
-                                <input
-                                    id="description"
-                                    name="description"
-                                    type="text"
-                                    placeholder="e.g. Salary"
-                                    value="{{ form_values.description }}"
-                                    required
-                                >
-                            </div>
-
-                            <div class="field">
-                                <label for="amount">Amount</label>
-                                <input
-                                    id="amount"
-                                    name="amount"
-                                    type="number"
-                                    min="0.01"
-                                    step="0.01"
-                                    placeholder="0.00"
-                                    value="{{ form_values.amount }}"
-                                    required
-                                >
-                            </div>
-
-                            <div class="field field-wide">
-                                <label for="date">Date</label>
-                                <input
-                                    id="date"
-                                    name="date"
-                                    type="date"
-                                    value="{{ form_values.date }}"
-                                    required
-                                >
-                            </div>
-                        </div>
-                        <div class="form-actions">
-                            <button class="primary-button" type="submit">Add Income</button>
-                        </div>
-                    </form>
-                </div>
-            </article>
-
-            <article class="panel">
-                <h2 class="panel-heading">Add Expense</h2>
-                <div class="panel-body">
-                    {% if expense_errors %}
-                        <ul class="notice-list" role="alert">
-                            {% for error in expense_errors %}
-                                <li>{{ error }}</li>
-                            {% endfor %}
-                        </ul>
-                    {% endif %}
-
-                    {% if expense_confirmation %}
-                        <p class="notice notice-success" role="status">{{ expense_confirmation }}</p>
-                    {% endif %}
-
-                    <form
-                        method="post"
-                        action="{{ url_for('add_expense', budget_year=selected_year, budget_month=selected_month) }}"
-                    >
-                        <div class="entry-fields">
-                            <div class="field">
-                                <label for="expense-description">Description</label>
-                                <input
-                                    id="expense-description"
-                                    name="description"
-                                    type="text"
-                                    placeholder="e.g. Groceries"
-                                    value="{{ expense_form_values.description }}"
-                                    required
-                                >
-                            </div>
-
-                            <div class="field">
-                                <label for="expense-amount">Amount</label>
-                                <input
-                                    id="expense-amount"
-                                    name="amount"
-                                    type="number"
-                                    min="0.01"
-                                    step="0.01"
-                                    placeholder="0.00"
-                                    value="{{ expense_form_values.amount }}"
-                                    required
-                                >
-                            </div>
-
-                            <div class="field">
-                                <label for="expense-date">Date</label>
-                                <input
-                                    id="expense-date"
-                                    name="date"
-                                    type="date"
-                                    value="{{ expense_form_values.date }}"
-                                    required
-                                >
-                            </div>
-
-                            <div class="field">
-                                <label for="expense-category">Category</label>
-                                <select id="expense-category" name="category" required>
-                                    <option
-                                        value=""
-                                        disabled
-                                        {% if not expense_form_values.category %}selected{% endif %}
-                                    >
-                                        Select a category
-                                    </option>
-                                    {% for category in expense_categories %}
-                                        <option
-                                            value="{{ category }}"
-                                            {% if expense_form_values.category == category %}selected{% endif %}
-                                        >
-                                            {{ category }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                        </div>
-                        <div class="form-actions">
-                            <button class="primary-button" type="submit">Add Expense</button>
-                        </div>
-                    </form>
-                </div>
-            </article>
-        </section>
-
-        <!-- AI-assisted code (GitHub Copilot) for SCRUM-54. -->
-        <section class="panel records-panel" aria-labelledby="expense-category-heading">
-            <h2 class="panel-heading" id="expense-category-heading">Expenses by Category</h2>
-            <div class="panel-body">
-                {% if expense_load_error %}
-                    <p class="notice notice-error" role="alert">
-                        Category chart is unavailable because expense records could not be loaded.
-                    </p>
-                {% elif expense_category_chart.has_expenses %}
-                    <div class="expense-category-layout">
-                        <div
-                            class="expense-category-pie"
-                            role="img"
-                            aria-label="Expense category pie chart for {{ month_options[selected_month - 1][1] }} {{ selected_year }}"
-                            style="background: {{ expense_category_chart.gradient }};"
-                        ></div>
-                        <ul class="expense-category-list">
-                            {% for category in expense_category_chart.categories %}
-                                <li class="expense-category-item">
-                                    <span
-                                        class="expense-category-swatch"
-                                        style="--category-color: {{ category.color }};"
-                                        aria-hidden="true"
-                                    ></span>
-                                    <span>{{ category.name }}</span>
-                                    <span class="expense-category-amount">
-                                        {{ "${:,.2f}".format(category.amount) }}
-                                    </span>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    </div>
-                {% else %}
-                    <p class="empty-state">
-                        No expense records for {{ month_options[selected_month - 1][1] }}
-                        {{ selected_year }}.
-                    </p>
-                {% endif %}
-            </div>
-        </section>
-
-        <!-- AI-assisted code (GitHub Copilot) for SCRUM-58. -->
-        <section class="panel records-panel" aria-labelledby="monthly-trends-heading">
-            <h2 class="panel-heading" id="monthly-trends-heading">Monthly Spending Trends</h2>
-            <div class="panel-body">
-                {% if monthly_expenses_error %}
-                    <p class="notice notice-error" role="alert">
-                        Monthly spending data is unavailable for {{ selected_year }}.
-                        {{ monthly_expenses_error }}
-                    </p>
-                {% elif monthly_expenses %}
-                    {% set trend_state = namespace(maximum=0, has_expenses=false) %}
-                    {% for month_data in monthly_expenses %}
-                        {% if month_data.total > trend_state.maximum %}
-                            {% set trend_state.maximum = month_data.total %}
+                    <article class="panel records-panel" id="expenses">
+                        <h2 class="panel-heading">Expenses</h2>
+                        {% if expense_load_error %}
+                            <p class="notice notice-error" role="alert">{{ expense_load_error }}</p>
                         {% endif %}
-                        {% if month_data.total > 0 %}
-                            {% set trend_state.has_expenses = true %}
-                        {% endif %}
-                    {% endfor %}
-
-                    {% if trend_state.has_expenses %}
-                        <div class="monthly-trends-scroll">
-                            <ul
-                                class="monthly-trends-chart"
-                                aria-label="Monthly expense amounts for {{ selected_year }}"
-                            >
-                                {% for month_data in monthly_expenses %}
-                                    <li class="monthly-trend-item">
-                                        <span class="monthly-trend-amount">
-                                            {{ "${:,.2f}".format(month_data.total) }}
-                                        </span>
-                                        <div class="monthly-trend-plot" aria-hidden="true">
-                                            {% if month_data.total > 0 %}
-                                                {% set bar_height = month_data.total * 100 / trend_state.maximum %}
-                                                <span
-                                                    class="monthly-trend-bar"
-                                                    style="height: {{ bar_height }}%"
-                                                ></span>
-                                            {% else %}
-                                                <span class="monthly-trend-bar" style="height: 0%"></span>
-                                            {% endif %}
-                                        </div>
-                                        <span class="monthly-trend-month">{{ month_data.month }}</span>
-                                    </li>
-                                {% endfor %}
-                            </ul>
+                        <div class="panel-body">
+                            {% if expense_entries %}
+                                <div class="table-scroll">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>Description</th>
+                                                <th>Amount</th>
+                                                <th>Date</th>
+                                                <th>Category</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for entry in expense_entries %}
+                                                <tr>
+                                                    <td>{{ entry.description }}</td>
+                                                    <td>${{ "%.2f"|format(entry.amount) }}</td>
+                                                    <td>{{ entry.date }}</td>
+                                                    <td>{{ entry.category }}</td>
+                                                    <td class="table-actions">
+                                                        <div class="action-controls">
+                                                            <a
+                                                                class="edit-link"
+                                                                href="{{ url_for(
+                                                                    'edit_entry',
+                                                                    entry_type='expense',
+                                                                    entry_id=entry.id,
+                                                                    budget_year=selected_year,
+                                                                    budget_month=selected_month
+                                                                ) }}"
+                                                            >Edit</a>
+                                                            <form
+                                                                class="delete-form"
+                                                                method="post"
+                                                                action="{{ url_for(
+                                                                    'delete_entry',
+                                                                    entry_type='expense',
+                                                                    entry_id=entry.id,
+                                                                    budget_year=selected_year,
+                                                                    budget_month=selected_month
+                                                                ) }}"
+                                                                onsubmit="return confirm('Are you sure you want to delete this expense entry?');"
+                                                            >
+                                                                <button class="delete-button" type="submit">Delete</button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% elif not expense_load_error %}
+                                <p class="empty-state">
+                                    No expense records for {{ month_options[selected_month - 1][1] }}
+                                    {{ selected_year }}.
+                                </p>
+                            {% endif %}
                         </div>
-                    {% else %}
-                        <p class="empty-state">No expense records for {{ selected_year }}.</p>
-                    {% endif %}
-                {% else %}
-                    <p class="empty-state">No expense records for {{ selected_year }}.</p>
-                {% endif %}
+                    </article>
+                </section>
             </div>
-        </section>
-
-        <!-- AI-assisted code (GitHub Copilot) for SCRUM-62. -->
-        <section class="panel records-panel" aria-labelledby="income-expense-heading">
-            <h2 class="panel-heading" id="income-expense-heading">Income vs. Expenses</h2>
-            <div class="panel-body">
-                {% if income_load_error or expense_load_error or not totals %}
-                    <p class="notice notice-error" role="alert">
-                        The income vs. expenses chart is unavailable because selected-period totals
-                        could not be loaded.
-                    </p>
-                {% else %}
-                    {% if totals.income_expense_chart.maximum > 0 %}
-                        {% set income_width = (
-                            totals.income_expense_chart.income * 100
-                            / totals.income_expense_chart.maximum
-                        ) %}
-                        {% set expenses_width = (
-                            totals.income_expense_chart.expenses * 100
-                            / totals.income_expense_chart.maximum
-                        ) %}
-                    {% else %}
-                        {% set income_width = 0 %}
-                        {% set expenses_width = 0 %}
-                    {% endif %}
-
-                    <div class="income-expense-chart">
-                        <div class="income-expense-row">
-                            <span class="income-expense-label">Income</span>
-                            <div class="income-expense-track" aria-hidden="true">
-                                <span
-                                    class="income-expense-bar income-expense-bar-income"
-                                    style="width: {{ income_width }}%"
-                                ></span>
-                            </div>
-                            <span class="income-expense-value">{{ totals.income }}</span>
-                        </div>
-                        <div class="income-expense-row">
-                            <span class="income-expense-label">Expenses</span>
-                            <div class="income-expense-track" aria-hidden="true">
-                                <span
-                                    class="income-expense-bar income-expense-bar-expenses"
-                                    style="width: {{ expenses_width }}%"
-                                ></span>
-                            </div>
-                            <span class="income-expense-value">{{ totals.expenses }}</span>
-                        </div>
-                    </div>
-                    <p class="income-expense-difference">
-                        Income minus expenses:
-                        <strong>{{ totals.income_expense_difference }}</strong>
-                    </p>
-                    {% if totals.income_expense_chart.maximum == 0 %}
-                        <p class="empty-state">
-                            No income or expense records for
-                            {{ month_options[selected_month - 1][1] }} {{ selected_year }}.
-                        </p>
-                    {% endif %}
-                {% endif %}
-            </div>
-        </section>
-
-        <!-- AI-assisted code (GitHub Copilot) for SCRUM-40. -->
-        <section class="records-grid" aria-label="Saved income and expenses">
-            <article class="panel records-panel" id="incomes">
-                <h2 class="panel-heading">Incomes</h2>
-                {% if income_load_error %}
-                    <p class="notice notice-error" role="alert">{{ income_load_error }}</p>
-                {% endif %}
-                <div class="panel-body">
-                    {% if income_entries %}
-                        <div class="table-scroll">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Description</th>
-                                        <th>Amount</th>
-                                        <th>Date</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for entry in income_entries %}
-                                        <tr>
-                                            <td>{{ entry.description }}</td>
-                                            <td>${{ "%.2f"|format(entry.amount) }}</td>
-                                            <td>{{ entry.date }}</td>
-                                            <td class="table-actions">
-                                                <div class="action-controls">
-                                                    <a
-                                                        class="edit-link"
-                                                        href="{{ url_for(
-                                                            'edit_entry',
-                                                            entry_type='income',
-                                                            entry_id=entry.id,
-                                                            budget_year=selected_year,
-                                                            budget_month=selected_month
-                                                        ) }}"
-                                                    >Edit</a>
-                                                    <form
-                                                        class="delete-form"
-                                                        method="post"
-                                                        action="{{ url_for(
-                                                            'delete_entry',
-                                                            entry_type='income',
-                                                            entry_id=entry.id,
-                                                            budget_year=selected_year,
-                                                            budget_month=selected_month
-                                                        ) }}"
-                                                        onsubmit="return confirm('Are you sure you want to delete this income entry?');"
-                                                    >
-                                                        <button class="delete-button" type="submit">Delete</button>
-                                                    </form>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    {% elif not income_load_error %}
-                        <p class="empty-state">
-                            No income records for {{ month_options[selected_month - 1][1] }}
-                            {{ selected_year }}.
-                        </p>
-                    {% endif %}
-                </div>
-            </article>
-
-            <article class="panel records-panel" id="expenses">
-                <h2 class="panel-heading">Expenses</h2>
-                {% if expense_load_error %}
-                    <p class="notice notice-error" role="alert">{{ expense_load_error }}</p>
-                {% endif %}
-                <div class="panel-body">
-                    {% if expense_entries %}
-                        <div class="table-scroll">
-                            <table>
-                                <thead>
-                                    <tr>
-                                        <th>Description</th>
-                                        <th>Amount</th>
-                                        <th>Date</th>
-                                        <th>Category</th>
-                                        <th>Actions</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {% for entry in expense_entries %}
-                                        <tr>
-                                            <td>{{ entry.description }}</td>
-                                            <td>${{ "%.2f"|format(entry.amount) }}</td>
-                                            <td>{{ entry.date }}</td>
-                                            <td>{{ entry.category }}</td>
-                                            <td class="table-actions">
-                                                <div class="action-controls">
-                                                    <a
-                                                        class="edit-link"
-                                                        href="{{ url_for(
-                                                            'edit_entry',
-                                                            entry_type='expense',
-                                                            entry_id=entry.id,
-                                                            budget_year=selected_year,
-                                                            budget_month=selected_month
-                                                        ) }}"
-                                                    >Edit</a>
-                                                    <form
-                                                        class="delete-form"
-                                                        method="post"
-                                                        action="{{ url_for(
-                                                            'delete_entry',
-                                                            entry_type='expense',
-                                                            entry_id=entry.id,
-                                                            budget_year=selected_year,
-                                                            budget_month=selected_month
-                                                        ) }}"
-                                                        onsubmit="return confirm('Are you sure you want to delete this expense entry?');"
-                                                    >
-                                                        <button class="delete-button" type="submit">Delete</button>
-                                                    </form>
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    {% elif not expense_load_error %}
-                        <p class="empty-state">
-                            No expense records for {{ month_options[selected_month - 1][1] }}
-                            {{ selected_year }}.
-                        </p>
-                    {% endif %}
-                </div>
-            </article>
-        </section>
+        </div>
     </main>
 </body>
 </html>
