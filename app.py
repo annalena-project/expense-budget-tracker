@@ -1,16 +1,24 @@
 import calendar
+import os
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
 
 import psycopg
+from dotenv import load_dotenv
 
 from db import get_db_connection
 from flask import Flask
 from flask import abort, flash, redirect, render_template, request, url_for
 
+load_dotenv()
+
 # Create the Flask application and a temporary in-memory list for income entries.
 app = Flask(__name__)
-app.secret_key = "dev-only-change-me"
+# AI-assisted configuration change for SCRUM-90.
+secret_key = os.getenv("FLASK_SECRET_KEY")
+if not secret_key or not secret_key.strip():
+    raise RuntimeError("Missing required configuration: FLASK_SECRET_KEY.")
+app.secret_key = secret_key
 income_entries = []
 expense_entries = []
 expense_categories = [
@@ -445,6 +453,11 @@ def create_savings_goal():
         amount = Decimal(amount_value)
         if not amount.is_finite() or amount <= 0:
             errors.append("Enter a target amount greater than zero.")
+        # AI-assisted validation for SCRUM-90.
+        elif amount.as_tuple().exponent < -2:
+            errors.append(
+                "Enter a target amount with no more than two decimal places."
+            )
     except InvalidOperation:
         errors.append("Enter a valid target amount.")
 
@@ -628,6 +641,11 @@ def home():
             amount = Decimal(form_values["amount"])
             if not amount.is_finite() or amount <= 0:
                 errors.append("Enter an income amount greater than zero.")
+            # AI-assisted validation for SCRUM-90.
+            elif amount.as_tuple().exponent < -2:
+                errors.append(
+                    "Enter an income amount with no more than two decimal places."
+                )
         except InvalidOperation:
             errors.append("Enter a valid income amount.")
 
@@ -742,6 +760,11 @@ def add_expense():
         amount = Decimal(form_values["amount"])
         if not amount.is_finite() or amount <= 0:
             errors.append("Enter an expense amount greater than zero.")
+        # AI-assisted validation for SCRUM-90.
+        elif amount.as_tuple().exponent < -2:
+            errors.append(
+                "Enter an expense amount with no more than two decimal places."
+            )
     except InvalidOperation:
         errors.append("Enter a valid expense amount.")
 
@@ -915,6 +938,12 @@ def edit_entry(entry_type, entry_id):
                 amount = Decimal(form_values["amount"])
                 if not amount.is_finite() or amount <= 0:
                     errors.append(f"Enter an {entry_type} amount greater than zero.")
+                # AI-assisted validation for SCRUM-90.
+                elif amount.as_tuple().exponent < -2:
+                    errors.append(
+                        f"Enter an {entry_type} amount with no more than "
+                        "two decimal places."
+                    )
             except InvalidOperation:
                 errors.append(f"Enter a valid {entry_type} amount.")
 

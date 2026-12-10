@@ -6,6 +6,7 @@ import app as app_module
 import pytest
 
 
+# AI-assisted validation cases for SCRUM-90.
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [
@@ -15,6 +16,11 @@ import pytest
         ("amount", "", "Enter a valid income amount."),
         ("amount", "NaN", "Enter an income amount greater than zero."),
         ("amount", "Infinity", "Enter an income amount greater than zero."),
+        (
+            "amount",
+            "25.001",
+            "Enter an income amount with no more than two decimal places.",
+        ),
         ("description", "", "Enter a description."),
         ("date", "not-a-date", "Enter a valid date."),
     ],
@@ -25,6 +31,7 @@ import pytest
         "empty-amount",
         "nan-amount",
         "infinity-amount",
+        "excess-decimal-places",
         "empty-description",
         "invalid-date",
     ],
@@ -58,6 +65,11 @@ def test_income_validation(client, test_db, field, value, message):
         ("amount", "", "Enter a valid expense amount."),
         ("amount", "NaN", "Enter an expense amount greater than zero."),
         ("amount", "Infinity", "Enter an expense amount greater than zero."),
+        (
+            "amount",
+            "25.001",
+            "Enter an expense amount with no more than two decimal places.",
+        ),
         ("description", "", "Enter a description."),
         ("date", "not-a-date", "Enter a valid date."),
         ("category", "Invalid", "Choose a valid expense category."),
@@ -69,6 +81,7 @@ def test_income_validation(client, test_db, field, value, message):
         "empty-amount",
         "nan-amount",
         "infinity-amount",
+        "excess-decimal-places",
         "empty-description",
         "invalid-date",
         "invalid-category",
@@ -93,6 +106,58 @@ def test_expense_validation(client, test_db, field, value, message):
         with connection.cursor() as cursor:
             cursor.execute("SELECT COUNT(*) FROM expense")
             assert cursor.fetchone()[0] == 0
+
+
+@pytest.mark.parametrize("entry_type", ["income", "expense"])
+def test_edit_rejects_amounts_with_more_than_two_decimal_places(
+    client,
+    test_db,
+    entry_type,
+):
+    """Reject over-precision monetary amounts when editing records."""
+    with test_db() as connection:
+        with connection.cursor() as cursor:
+            if entry_type == "income":
+                cursor.execute(
+                    "INSERT INTO income (amount, description, date) "
+                    "VALUES (%s, %s, %s) RETURNING id",
+                    (Decimal("25.00"), "Existing income", "2026-09-10"),
+                )
+            else:
+                cursor.execute(
+                    "INSERT INTO expense (amount, description, date, category) "
+                    "VALUES (%s, %s, %s, %s) RETURNING id",
+                    (
+                        Decimal("25.00"),
+                        "Existing expense",
+                        "2026-09-10",
+                        "Food",
+                    ),
+                )
+            entry_id = cursor.fetchone()[0]
+
+    data = {
+        "amount": "25.001",
+        "description": "Updated record",
+        "date": "2026-09-12",
+    }
+    if entry_type == "expense":
+        data["category"] = "Food"
+
+    response = client.post(f"/edit/{entry_type}/{entry_id}", data=data)
+
+    assert response.status_code == 200
+    assert (
+        f"Enter an {entry_type} amount with no more than two decimal places."
+        .encode()
+        in response.data
+    )
+
+    with test_db() as connection:
+        with connection.cursor() as cursor:
+            table = "income" if entry_type == "income" else "expense"
+            cursor.execute(f"SELECT amount FROM {table} WHERE id = %s", (entry_id,))
+            assert cursor.fetchone()[0] == Decimal("25.00")
 
 
 def test_empty_database_totals(test_db):

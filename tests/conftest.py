@@ -1,4 +1,9 @@
+import os
+
 import pytest
+
+os.environ["FLASK_SECRET_KEY"] = "test-only-flask-secret-key"
+
 import app as app_module
 import psycopg
 
