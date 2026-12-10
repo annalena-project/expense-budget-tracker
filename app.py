@@ -148,6 +148,12 @@ def load_entries(year=None, month=None, monthly_savings=Decimal("0.00")):
             totals["income_expense_difference"] = (
                 f"${income_expense_difference:,.2f}"
             )
+            # AI-assisted chart data (GitHub Copilot) for SCRUM-62.
+            totals["income_expense_chart"] = {
+                "income": total_income,
+                "expenses": total_expenses,
+                "maximum": max(total_income, total_expenses),
+            }
 
     return income_entries, income_load_error, expense_entries, expense_load_error, totals
 
