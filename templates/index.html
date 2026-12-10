@@ -695,6 +695,52 @@
             </section>
         {% endif %}
 
+        <section class="panel edit-panel" aria-labelledby="savings-goal-heading">
+            <h2 class="panel-heading" id="savings-goal-heading">Create Savings Goal</h2>
+            <div class="panel-body">
+                <form method="post" action="/savings-goals">
+                    <div class="entry-fields">
+                        <div class="field">
+                            <label for="goal-name">Goal Name</label>
+                            <input
+                                id="goal-name"
+                                name="goal_name"
+                                type="text"
+                                maxlength="100"
+                                required
+                            >
+                        </div>
+
+                        <div class="field">
+                            <label for="target-amount">Target Amount</label>
+                            <input
+                                id="target-amount"
+                                name="target_amount"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                placeholder="0.00"
+                                required
+                            >
+                        </div>
+
+                        <div class="field field-wide">
+                            <label for="target-date">Target Date</label>
+                            <input
+                                id="target-date"
+                                name="target_date"
+                                type="date"
+                                required
+                            >
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button class="primary-button" type="submit">Create Savings Goal</button>
+                    </div>
+                </form>
+            </div>
+        </section>
+
         {% if edit_load_error %}
             <p class="notice notice-error" role="alert">{{ edit_load_error }}</p>
         {% endif %}
