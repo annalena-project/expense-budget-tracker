@@ -6,6 +6,8 @@ import re
 
 import pytest
 
+import app as app_module
+
 
 # AI-assisted tests (GitHub Copilot) for SCRUM-39.
 SELECTED_YEAR = 2025
@@ -129,7 +131,60 @@ def test_empty_selected_month_displays_zero(client, test_db):
     )
 
     assert response.status_code == 200
-    _assert_summary(response, "$0.00", "$0.00", "$0.00")
+    summary = _summary_html(response)
+    for label in ("Monthly Budget", "Expenses", "Balance", "Monthly Savings"):
+        assert label in summary
+    assert summary.count("$0.00") == 4
+
+
+# AI-assisted tests (GitHub Copilot) for SCRUM-67.
+@pytest.mark.parametrize(
+    ("failed_loader", "error_message"),
+    [
+        ("income", "Could not load income records. Please try again."),
+        ("expense", "Could not load expenses. Please try again."),
+        ("savings", "Could not load savings contributions. Please try again."),
+    ],
+)
+def test_summary_hides_totals_when_financial_data_cannot_load(
+    client,
+    test_db,
+    monkeypatch,
+    failed_loader,
+    error_message,
+):
+    """Do not show financial summary totals when required data fails to load."""
+    if failed_loader == "savings":
+        monkeypatch.setattr(
+            app_module,
+            "load_monthly_savings",
+            lambda year, month: (None, error_message),
+        )
+    else:
+        monkeypatch.setattr(
+            app_module,
+            "load_entries",
+            lambda year, month, monthly_savings: (
+                [],
+                error_message if failed_loader == "income" else None,
+                [],
+                error_message if failed_loader == "expense" else None,
+                None,
+            ),
+        )
+
+    response = client.get(
+        "/",
+        query_string={
+            "budget_year": str(SELECTED_YEAR),
+            "budget_month": str(SELECTED_MONTH),
+        },
+    )
+    html = response.get_data(as_text=True)
+
+    assert response.status_code == 200
+    assert '<section class="summary-grid"' not in html
+    assert error_message in html
 
 
 def test_current_month_and_year_are_selected_by_default(client, test_db):
