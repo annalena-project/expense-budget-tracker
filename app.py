@@ -173,6 +173,22 @@ def calculate_category_totals(expense_records, year, month):
     }
 
 
+# AI-assisted code (GitHub Copilot) for SCRUM-56.
+def calculate_monthly_expense_totals(expense_records, selected_year):
+    """Calculate expense totals for each month in the selected year."""
+    monthly_totals = {
+        month_number: Decimal("0.00")
+        for month_number, _ in MONTH_OPTIONS
+    }
+
+    for expense in expense_records:
+        expense_date = expense["date"]
+        if expense_date.year == selected_year:
+            monthly_totals[expense_date.month] += Decimal(str(expense["amount"]))
+
+    return monthly_totals
+
+
 # AI-assisted code (GitHub Copilot) for SCRUM-54.
 def build_expense_category_chart(expense_records, year, month):
     """Prepare selected-period category totals for the pie chart."""
