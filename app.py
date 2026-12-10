@@ -138,6 +138,20 @@ def load_entries(year=None, month=None, monthly_savings=Decimal("0.00")):
     return income_entries, income_load_error, expense_entries, expense_load_error, totals
 
 
+# AI-assisted code (GitHub Copilot) for SCRUM-52.
+def group_expenses_by_category(expense_records, year, month):
+    """Group expense records for a selected month and year by category."""
+    grouped_expenses = {category: [] for category in expense_categories}
+
+    for expense in expense_records:
+        expense_date = expense["date"]
+        if expense_date.year != year or expense_date.month != month:
+            continue
+        grouped_expenses.setdefault(expense["category"], []).append(expense)
+
+    return grouped_expenses
+
+
 # AI-assisted code (GitHub Copilot) for SCRUM-50.
 def load_monthly_savings(year, month):
     """Load contribution totals for a selected month and year."""
