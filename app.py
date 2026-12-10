@@ -134,6 +134,55 @@ def load_entries(year=None, month=None):
     return income_entries, income_load_error, expense_entries, expense_load_error, totals
 
 
+# AI-assisted code (GitHub Copilot) for SCRUM-47.
+def load_savings_goals():
+    """Load saved savings goals with their initial progress values."""
+    savings_goals = []
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT id, name, target_amount, target_date "
+            "FROM savings_goals ORDER BY id DESC"
+        )
+        savings_goals = [
+            {
+                "id": row[0],
+                "name": row[1],
+                "target_amount": Decimal(str(row[2])),
+                "target_date": row[3],
+                "saved_amount": Decimal("0.00"),
+                "progress": 0,
+            }
+            for row in cursor.fetchall()
+        ]
+    except psycopg.Error:
+        app.logger.exception("Database error while loading savings goals.")
+        if connection is not None:
+            try:
+                connection.rollback()
+            except psycopg.Error:
+                app.logger.exception("Database error while rolling back savings goals query.")
+        return [], "Could not load savings goals. Please try again."
+    finally:
+        try:
+            if cursor is not None:
+                cursor.close()
+        except psycopg.Error:
+            app.logger.exception("Database error while closing savings goals cursor.")
+        finally:
+            if connection is not None:
+                try:
+                    connection.close()
+                except psycopg.Error:
+                    app.logger.exception("Database error while closing savings goals connection.")
+
+    return savings_goals, None
+
+
 # AI-assisted code (GitHub Copilot) for SCRUM-94.
 def get_selected_period():
     """Validate the selected month and year, defaulting to the current period."""
@@ -311,6 +360,9 @@ def home():
         selected_year,
         selected_month,
     )
+    savings_goals, savings_goals_error = load_savings_goals()
+    if savings_goals_error:
+        flash(savings_goals_error, "error")
 
     return render_template(
         "index.html",
@@ -329,6 +381,7 @@ def home():
         month_options=MONTH_OPTIONS,
         selected_year=selected_year,
         selected_month=selected_month,
+        savings_goals=savings_goals,
     )
 
 
@@ -410,6 +463,9 @@ def add_expense():
         selected_year,
         selected_month,
     )
+    savings_goals, savings_goals_error = load_savings_goals()
+    if savings_goals_error:
+        flash(savings_goals_error, "error")
 
     return render_template(
         "index.html",
@@ -428,6 +484,7 @@ def add_expense():
         month_options=MONTH_OPTIONS,
         selected_year=selected_year,
         selected_month=selected_month,
+        savings_goals=savings_goals,
     )
 
 
@@ -577,6 +634,9 @@ def edit_entry(entry_type, entry_id):
         selected_year,
         selected_month,
     )
+    savings_goals, savings_goals_error = load_savings_goals()
+    if savings_goals_error:
+        flash(savings_goals_error, "error")
 
     return render_template(
         "index.html",
@@ -602,6 +662,7 @@ def edit_entry(entry_type, entry_id):
         month_options=MONTH_OPTIONS,
         selected_year=selected_year,
         selected_month=selected_month,
+        savings_goals=savings_goals,
     )
 
 

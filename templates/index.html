@@ -748,6 +748,41 @@
             </div>
         </section>
 
+        <!-- AI-assisted code (GitHub Copilot) for SCRUM-47. -->
+        <section class="panel records-panel" id="savings-goals" aria-labelledby="saved-goals-heading">
+            <h2 class="panel-heading" id="saved-goals-heading">Saved Savings Goals</h2>
+            <div class="panel-body">
+                {% if savings_goals %}
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Goal Name</th>
+                                    <th>Target Amount</th>
+                                    <th>Target Date</th>
+                                    <th>Saved</th>
+                                    <th>Progress</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for goal in savings_goals %}
+                                    <tr>
+                                        <td>{{ goal.name }}</td>
+                                        <td>{{ "${:,.2f}".format(goal.target_amount) }}</td>
+                                        <td>{{ goal.target_date }}</td>
+                                        <td>{{ "${:,.2f}".format(goal.saved_amount) }}</td>
+                                        <td>{{ goal.progress }}%</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="empty-state">No savings goals have been created yet.</p>
+                {% endif %}
+            </div>
+        </section>
+
         {% if edit_load_error %}
             <p class="notice notice-error" role="alert">{{ edit_load_error }}</p>
         {% endif %}
