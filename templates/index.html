@@ -432,6 +432,59 @@
             white-space: nowrap;
         }
 
+        .monthly-trends-scroll {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .monthly-trends-chart {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(64px, 1fr));
+            align-items: end;
+            gap: 8px;
+            min-width: 960px;
+            margin: 0;
+            padding: 18px 0 0;
+            list-style: none;
+        }
+
+        .monthly-trend-item {
+            display: flex;
+            min-width: 0;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .monthly-trend-amount {
+            color: #516158;
+            font-size: 0.76rem;
+            white-space: nowrap;
+        }
+
+        .monthly-trend-plot {
+            display: flex;
+            width: min(100%, 38px);
+            height: 180px;
+            align-items: flex-end;
+            overflow: hidden;
+            border-radius: 6px 6px 0 0;
+            background: #f3f6f4;
+        }
+
+        .monthly-trend-bar {
+            display: block;
+            width: 100%;
+            border-radius: 6px 6px 0 0;
+            background: var(--green);
+        }
+
+        .monthly-trend-month {
+            color: #516158;
+            font-size: 0.74rem;
+            white-space: nowrap;
+        }
+
         table {
             width: 100%;
             min-width: 510px;
@@ -1221,6 +1274,62 @@
                         No expense records for {{ month_options[selected_month - 1][1] }}
                         {{ selected_year }}.
                     </p>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- AI-assisted code (GitHub Copilot) for SCRUM-58. -->
+        <section class="panel records-panel" aria-labelledby="monthly-trends-heading">
+            <h2 class="panel-heading" id="monthly-trends-heading">Monthly Spending Trends</h2>
+            <div class="panel-body">
+                {% if monthly_expenses_error %}
+                    <p class="notice notice-error" role="alert">
+                        Monthly spending data is unavailable for {{ selected_year }}.
+                        {{ monthly_expenses_error }}
+                    </p>
+                {% elif monthly_expenses %}
+                    {% set trend_state = namespace(maximum=0, has_expenses=false) %}
+                    {% for month_data in monthly_expenses %}
+                        {% if month_data.total > trend_state.maximum %}
+                            {% set trend_state.maximum = month_data.total %}
+                        {% endif %}
+                        {% if month_data.total > 0 %}
+                            {% set trend_state.has_expenses = true %}
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if trend_state.has_expenses %}
+                        <div class="monthly-trends-scroll">
+                            <ul
+                                class="monthly-trends-chart"
+                                aria-label="Monthly expense amounts for {{ selected_year }}"
+                            >
+                                {% for month_data in monthly_expenses %}
+                                    <li class="monthly-trend-item">
+                                        <span class="monthly-trend-amount">
+                                            {{ "${:,.2f}".format(month_data.total) }}
+                                        </span>
+                                        <div class="monthly-trend-plot" aria-hidden="true">
+                                            {% if month_data.total > 0 %}
+                                                {% set bar_height = month_data.total * 100 / trend_state.maximum %}
+                                                <span
+                                                    class="monthly-trend-bar"
+                                                    style="height: {{ bar_height }}%"
+                                                ></span>
+                                            {% else %}
+                                                <span class="monthly-trend-bar" style="height: 0%"></span>
+                                            {% endif %}
+                                        </div>
+                                        <span class="monthly-trend-month">{{ month_data.month }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    {% else %}
+                        <p class="empty-state">No expense records for {{ selected_year }}.</p>
+                    {% endif %}
+                {% else %}
+                    <p class="empty-state">No expense records for {{ selected_year }}.</p>
                 {% endif %}
             </div>
         </section>

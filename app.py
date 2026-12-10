@@ -173,6 +173,76 @@ def calculate_category_totals(expense_records, year, month):
     }
 
 
+# AI-assisted code (GitHub Copilot) for SCRUM-56.
+def calculate_monthly_expense_totals(expense_records, selected_year):
+    """Calculate expense totals for each month in the selected year."""
+    monthly_totals = {
+        month_number: Decimal("0.00")
+        for month_number, _ in MONTH_OPTIONS
+    }
+
+    for expense in expense_records:
+        expense_date = expense["date"]
+        if expense_date.year == selected_year:
+            monthly_totals[expense_date.month] += Decimal(str(expense["amount"]))
+
+    return monthly_totals
+
+
+# AI-assisted code (GitHub Copilot) for SCRUM-57.
+def load_monthly_expense_data(selected_year):
+    """Load and organize expense totals for all months in the selected year."""
+    connection = None
+    cursor = None
+    year_start = datetime(selected_year, 1, 1).date()
+    next_year_start = datetime(selected_year + 1, 1, 1).date()
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+        cursor.execute(
+            "SELECT amount, date FROM expense "
+            "WHERE date >= %s AND date < %s ORDER BY date ASC",
+            (year_start, next_year_start),
+        )
+        expense_records = [
+            {"amount": row[0], "date": row[1]}
+            for row in cursor.fetchall()
+        ]
+        monthly_totals = calculate_monthly_expense_totals(
+            expense_records,
+            selected_year,
+        )
+        monthly_expenses = [
+            {
+                "month": month_name,
+                "total": monthly_totals[month_number],
+            }
+            for month_number, month_name in MONTH_OPTIONS
+        ]
+        return monthly_expenses, None
+    except psycopg.Error:
+        app.logger.exception("Database error while loading yearly expense records.")
+        if connection is not None:
+            try:
+                connection.rollback()
+            except psycopg.Error:
+                app.logger.exception("Database error while rolling back yearly expenses query.")
+        return None, "Could not load expenses for the selected year. Please try again."
+    finally:
+        try:
+            if cursor is not None:
+                cursor.close()
+        except psycopg.Error:
+            app.logger.exception("Database error while closing yearly expenses cursor.")
+        finally:
+            if connection is not None:
+                try:
+                    connection.close()
+                except psycopg.Error:
+                    app.logger.exception("Database error while closing yearly expenses connection.")
+
+
 # AI-assisted code (GitHub Copilot) for SCRUM-54.
 def build_expense_category_chart(expense_records, year, month):
     """Prepare selected-period category totals for the pie chart."""
@@ -609,6 +679,7 @@ def home():
             selected_year,
             selected_month,
         )
+    monthly_expenses, monthly_expenses_error = load_monthly_expense_data(selected_year)
     savings_goals, savings_goals_error = load_savings_goals()
     if savings_goals_error:
         flash(savings_goals_error, "error")
@@ -622,6 +693,8 @@ def home():
         income_load_error=income_load_error,
         expense_load_error=expense_load_error,
         expense_category_chart=expense_category_chart,
+        monthly_expenses=monthly_expenses,
+        monthly_expenses_error=monthly_expenses_error,
         totals=totals,
         monthly_savings=monthly_savings,
         expense_errors=[],
@@ -729,6 +802,7 @@ def add_expense():
             selected_year,
             selected_month,
         )
+    monthly_expenses, monthly_expenses_error = load_monthly_expense_data(selected_year)
     savings_goals, savings_goals_error = load_savings_goals()
     if savings_goals_error:
         flash(savings_goals_error, "error")
@@ -746,6 +820,8 @@ def add_expense():
         expense_entries=expense_entries,
         expense_load_error=expense_load_error,
         expense_category_chart=expense_category_chart,
+        monthly_expenses=monthly_expenses,
+        monthly_expenses_error=monthly_expenses_error,
         totals=totals,
         monthly_savings=monthly_savings,
         expense_categories=expense_categories,
@@ -917,6 +993,7 @@ def edit_entry(entry_type, entry_id):
             selected_year,
             selected_month,
         )
+    monthly_expenses, monthly_expenses_error = load_monthly_expense_data(selected_year)
     savings_goals, savings_goals_error = load_savings_goals()
     if savings_goals_error:
         flash(savings_goals_error, "error")
@@ -934,6 +1011,8 @@ def edit_entry(entry_type, entry_id):
         expense_entries=expense_entries,
         expense_load_error=expense_load_error,
         expense_category_chart=expense_category_chart,
+        monthly_expenses=monthly_expenses,
+        monthly_expenses_error=monthly_expenses_error,
         totals=totals,
         monthly_savings=monthly_savings,
         expense_categories=expense_categories,
