@@ -60,6 +60,8 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    env:
+      GAR_IMAGE_PATH: us-central1-docker.pkg.dev/project-2c011070-c725-45a2-bb7/cloud-run-source-deploy/annalena-project-expense-budget-tracker/expense-budget-tracker-git
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
@@ -83,3 +85,15 @@ jobs:
       # Build the image locally from the repository root and tag it with this commit SHA.
       - name: Build Docker image
         run: docker build --tag expense-budget-tracker:${{ github.sha }} .
+
+      # Configure Docker to authenticate to the Artifact Registry host.
+      - name: Configure Docker authentication
+        run: gcloud auth configure-docker us-central1-docker.pkg.dev --quiet
+
+      # Tag the local image with its full Artifact Registry path and commit SHA.
+      - name: Tag Docker image for Artifact Registry
+        run: docker tag "expense-budget-tracker:${{ github.sha }}" "$GAR_IMAGE_PATH:${{ github.sha }}"
+
+      # Push the commit-tagged image to Artifact Registry.
+      - name: Push Docker image to Artifact Registry
+        run: docker push "$GAR_IMAGE_PATH:${{ github.sha }}"
